@@ -402,8 +402,10 @@ export function Practice({ ctx }: { ctx: Ctx }) {
         const byType: Record<string, { c: number; n: number }> = {};
         for (const item of pool) {
             const good = isOpenType(item.type) ? grades[item.id] === 'correct' : answers[item.id] === item.answer;
-            const topicCell = byTopic[item.topicId] ?? { c: 0, n: 0 };
-            byTopic[item.topicId] = { c: topicCell.c + (good ? 1 : 0), n: topicCell.n + 1 };
+            if (item.topicId) {
+                const topicCell = byTopic[item.topicId] ?? { c: 0, n: 0 };
+                byTopic[item.topicId] = { c: topicCell.c + (good ? 1 : 0), n: topicCell.n + 1 };
+            }
             const typeCell = byType[item.type] ?? { c: 0, n: 0 };
             byType[item.type] = { c: typeCell.c + (good ? 1 : 0), n: typeCell.n + 1 };
         }

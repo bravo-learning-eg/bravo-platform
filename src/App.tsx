@@ -82,7 +82,8 @@ export function App() {
     }, []);
 
     const reloadContent = useCallback(async () => {
-        await loadContent(pick.stageId ?? 'p1', db.users.find((u) => u.id === userId)?.role === 'teacher');
+        const me = db.users.find((u) => u.id === userId);
+        await loadContent(pick.stageId ?? me?.stageId ?? 'p1', me?.role === 'teacher');
         setContentVersion((value) => value + 1);
         await reload();
     }, [reload, pick.stageId]);
@@ -92,7 +93,8 @@ export function App() {
         if (!ready) return;
         let alive = true;
         (async () => {
-            const ok = await loadContent(pick.stageId ?? 'p1', db.users.find((u) => u.id === userId)?.role === 'teacher');
+            const me = db.users.find((u) => u.id === userId);
+            const ok = await loadContent(pick.stageId ?? me?.stageId ?? 'p1', me?.role === 'teacher');
             if (alive && ok) setContentVersion((value) => value + 1);
         })();
         return () => {
