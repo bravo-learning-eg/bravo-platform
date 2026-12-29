@@ -55,15 +55,19 @@ export async function loadContent(gradeId = 'p1', staff = false): Promise<boolea
         const toQuestion = (row: Row): Question => {
             const optionRows = optionsByQuestion.get(text(row.id)) ?? [];
             const answer = Math.max(0, optionRows.findIndex((option) => option.is_correct === true));
+            const rawType = text(row.question_type) || 'mcq';
             return {
                 id: text(row.slug),
-                type: text(row.question_type) === 'tf' ? 'tf' : 'mcq',
+                type: rawType as Question['type'],
                 text: text(row.question_text),
                 options: optionRows.map((option) => text(option.option_text)),
                 answer,
                 topicId: topicByQuestion.get(text(row.id)) ?? '',
                 difficulty: (text(row.difficulty) as Question['difficulty']) || 'medium',
                 explanation: text(row.explanation),
+                modelAnswer: text(row.model_answer),
+                source: text(row.source) || text(row.book_page),
+                correction: text(row.correction),
             };
         };
 

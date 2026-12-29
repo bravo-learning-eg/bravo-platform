@@ -442,7 +442,7 @@ export function Practice({ ctx }: { ctx: Ctx }) {
     };
 
     if (stage === 'setup') {
-        const types: (QuestionType | 'all')[] = ['all', 'tf', 'mcq', 'explain', 'evidence', 'results', 'map', 'compare', 'relationship', 'meaning', 'list'];
+        const types: (QuestionType | 'all')[] = ['all', 'tf', 'mcq', 'explain', 'evidence', 'results', 'map', 'compare', 'relationship', 'meaning', 'list', 'correct', 'infer'];
         const chosenCount = ofType(type).length;
         return (
             <>
