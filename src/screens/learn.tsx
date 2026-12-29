@@ -226,7 +226,7 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
                         <iframe
                             title={lesson.title}
                             src={playerUrl(url)}
-                            style={{ width: '100%', height: '100%', minHeight: 320, border: 0 }}
+                            style={{ width: '100%', height: '100%', border: 0, display: 'block' }}
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                             allowFullScreen
                         />
@@ -271,19 +271,23 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
                 </section>
             ) : null}
 
-            <section className="brv-block">
-                <p className="brv-blocktitle">الملخص</p>
-                <p className="brv-prose">{lesson.summary}</p>
-            </section>
+            {lesson.summary ? (
+                <section className="brv-block">
+                    <p className="brv-blocktitle">الملخص</p>
+                    <p className="brv-prose">{lesson.summary}</p>
+                </section>
+            ) : null}
 
-            <section className="brv-block">
-                <p className="brv-blocktitle">النقاط المهمة</p>
-                <ul className="brv-points">
-                    {lesson.points.map((point) => (
-                        <li key={point}><CheckIcon /><span>{point}</span></li>
-                    ))}
-                </ul>
-            </section>
+            {lesson.points?.length ? (
+                <section className="brv-block">
+                    <p className="brv-blocktitle">النقاط المهمة</p>
+                    <ul className="brv-points">
+                        {lesson.points.map((point) => (
+                            <li key={point}><CheckIcon /><span>{point}</span></li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
 
             <section className="brv-block">
                 <p className="brv-blocktitle">مهارات الدرس ومستواك</p>

@@ -956,3 +956,10 @@ body { background: var(--brv-bg); color: var(--brv-ink); }
     .brv-bar { flex-wrap: wrap; row-gap: 8px; }
     .brv-nav { flex-wrap: wrap; }
 }
+
+
+/* مشغّل الفيديو الحقيقي: الإطار 16:9 والأزرار تحته */
+.brv-video { aspect-ratio: auto; height: auto; display: grid; gap: 12px; max-width: 720px; }
+.brv-video .brv-player { aspect-ratio: 16 / 9; padding: 0; overflow: hidden; margin-block-end: 0; }
+.brv-video .brv-player iframe { width: 100%; height: 100%; border: 0; display: block; }
+.brv-video .brv-actions { margin-top: 4px; }
