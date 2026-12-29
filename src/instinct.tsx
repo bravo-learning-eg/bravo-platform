@@ -62,11 +62,13 @@ export function Link({
     to,
     className,
     children,
+    onClick,
     ...rest
 }: {
     to: string;
     className?: string;
     children?: React.ReactNode;
+    onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
     [key: string]: unknown;
 }) {
     const { navigate } = useRouter();
@@ -76,6 +78,7 @@ export function Link({
             href={`#${to}`}
             className={className}
             onClick={(event) => {
+                onClick?.(event);
                 event.preventDefault();
                 navigate(to);
             }}
