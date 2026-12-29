@@ -53,7 +53,9 @@ export const SUBJECTS: Subject[] = [
 ];
 
 export const COURSES: Course[] = [
-    { id: 'social-p1-t1', subjectId: 'social', stageId: 'p1', term: 'الترم الأول', price: 150, lessons: 8, live: true },
+    { id: 'social-p1-t1', subjectId: 'social', stageId: 'p1', term: 'الترم الأول', price: 150, lessons: 11, live: true },
+    { id: 'social-p2-t1', subjectId: 'social', stageId: 'p2', term: 'الترم الأول', price: 150, lessons: 10, live: true },
+    { id: 'social-p3-t1', subjectId: 'social', stageId: 'p3', term: 'الترم الأول', price: 150, lessons: 12, live: true },
 ];
 
 export const PAYMENTS: Payment[] = [

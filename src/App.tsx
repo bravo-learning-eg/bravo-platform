@@ -56,7 +56,7 @@ export function App() {
         let alive = true;
         (async () => {
             try {
-                const content = await loadContent();
+                const content = await loadContent('p1');
                 if (alive && content) setContentVersion((value) => value + 1);
                 const restored = await auth.restore();
                 if (alive && restored) {
@@ -82,10 +82,23 @@ export function App() {
     }, []);
 
     const reloadContent = useCallback(async () => {
-        await loadContent();
+        await loadContent(pick.stageId ?? 'p1');
         setContentVersion((value) => value + 1);
         await reload();
-    }, [reload]);
+    }, [reload, pick.stageId]);
+
+    // لما الطالب يغيّر الصف، بنجيب مقرر الصف ده
+    useEffect(() => {
+        if (!ready) return;
+        let alive = true;
+        (async () => {
+            const ok = await loadContent(pick.stageId ?? 'p1');
+            if (alive && ok) setContentVersion((value) => value + 1);
+        })();
+        return () => {
+            alive = false;
+        };
+    }, [pick.stageId, ready]);
 
     const saveDb = useCallback((next: DB) => {
         setDb(next);

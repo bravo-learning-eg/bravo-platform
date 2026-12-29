@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from '../instinct';
 import {
-    COURSE, EXAMS, LESSONS, UNITS, findExam, findLesson, topicName, totalLessons, unitOf, type Question,
+    COURSE, EXAMS, LESSONS, REVIEWS, UNITS, findExam, findLesson, topicName, totalLessons, unitOf, type Question,
 } from '../content';
 import { courseFor, findStage, findSubject } from '../catalog';
 import {
@@ -133,6 +133,31 @@ export function CoursePage({ ctx }: { ctx: Ctx }) {
                     </ul>
                 </section>
             ))}
+
+            {REVIEWS.length ? (
+                <section className="brv-unit">
+                    <div className="brv-unithead">
+                        <span className="brv-unitnum">★</span>
+                        <div>
+                            <p className="brv-unittitle">ملفات المراجعة</p>
+                            <p className="brv-unitmeta">فيديوهات «تعالوا نراجع»</p>
+                        </div>
+                    </div>
+                    <ul className="brv-rows">
+                        {REVIEWS.map((review) => (
+                            <li key={review.url} className="brv-row">
+                                <span className="brv-rowbody">
+                                    <span className="brv-rowtitle">{review.title}</span>
+                                    <span className="brv-rowmeta">فيديو مراجعة</span>
+                                </span>
+                                <a className="brv-rowgo" href={review.url} target="_blank" rel="noreferrer" aria-label={review.title}>
+                                    <PlayIcon />
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
         </>
     );
 }
@@ -181,6 +206,9 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
             />
             <h1 className="brv-page-title">{lesson.title}</h1>
             <p className="brv-page-sub">{lesson.minutes} دقيقة · إنجازك في الدرس {completion}%</p>
+            {lesson.skills?.length ? (
+                <p className="brv-rowmeta">المهارات: {lesson.skills.join(' · ')}</p>
+            ) : null}
             <div className="brv-progress"><span style={{ width: `${completion}%` }} /></div>
 
             {!open ? (

@@ -14,9 +14,12 @@ export type Question = {
 
 export type Topic = { id: string; name: string };
 
+export type Review = { title: string; url: string };
+
 export type Lesson = {
     id: string;
     title: string;
+    skills?: string[];
     minutes: number;
     summary: string;
     points: string[];
@@ -289,13 +292,17 @@ export type ContentBundle = {
     units: Unit[];
     exams: Exam[];
     topics: Topic[];
+    reviews?: Review[];
 };
+
+export let REVIEWS: Review[] = [];
 
 export function hydrateContent(next: ContentBundle) {
     COURSE = next.course;
     UNITS = next.units;
     EXAMS = next.exams;
     TOPICS = next.topics;
+    REVIEWS = next.reviews ?? [];
 }
 
 export function totalLessons() {

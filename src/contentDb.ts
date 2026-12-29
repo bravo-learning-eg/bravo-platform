@@ -11,9 +11,9 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const num = (value: unknown): number => (typeof value === 'number' ? value : Number(value) || 0);
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
-export async function loadContent(): Promise<boolean> {
+export async function loadContent(gradeId = 'p1'): Promise<boolean> {
     try {
-        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics, extraVideos] = await Promise.all([
+        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics, extraVideos, lessonTopics, resources] = await Promise.all([
             rest.select<Row>('courses', 'select=*&order=created_at.asc'),
             rest.select<Row>('units', 'select=*&order=sort_order.asc'),
             rest.select<Row>('lessons', 'select=*&order=sort_order.asc'),
@@ -25,12 +25,17 @@ export async function loadContent(): Promise<boolean> {
             rest.select<Row>('lesson_videos', 'select=*'),
             rest.select<Row>('question_topics', 'select=*'),
             rest.select<Row>('rt_videos', 'select=*').catch(() => [] as Row[]),
+            rest.select<Row>('lesson_topics', 'select=*').catch(() => [] as Row[]),
+            rest.select<Row>('resources', 'select=*').catch(() => [] as Row[]),
         ]);
 
         if (!courses.length || !units.length || !lessons.length) return false;
 
-        const course = courses[0];
+        const wanted = `social-${gradeId}-t1`;
+        const course = courses.find((row) => text(row.slug) === wanted) ?? courses[0];
         const courseId = text(course.id);
+        const courseUnits = units.filter((row) => text(row.course_id) === courseId);
+        const courseLessons = lessons.filter((row) => courseUnits.some((unit) => text(unit.id) === text(row.unit_id)));
 
         const optionsByQuestion = new Map<string, Row[]>();
         for (const row of options) {
@@ -85,13 +90,23 @@ export async function loadContent(): Promise<boolean> {
             if (key && text(row.url)) videoByLesson.set(key, text(row.url));
         }
 
+        // مهارات كل درس
+        const skillsByLesson = new Map<string, string[]>();
+        for (const row of lessonTopics) {
+            const topicRow = topics.find((item) => text(item.id) === text(row.topic_id));
+            const name = topicRow ? text(topicRow.name) : '';
+            if (!name) continue;
+            const key = text(row.lesson_id);
+            skillsByLesson.set(key, [...(skillsByLesson.get(key) ?? []), name]);
+        }
+
         const lessonsByUnit = new Map<string, Row[]>();
-        for (const row of lessons) {
+        for (const row of courseLessons) {
             const key = text(row.unit_id);
             lessonsByUnit.set(key, [...(lessonsByUnit.get(key) ?? []), row]);
         }
 
-        const builtUnits: Unit[] = units.map((unit) => ({
+        const builtUnits: Unit[] = courseUnits.map((unit) => ({
             id: text(unit.slug) || text(unit.id),
             title: text(unit.title),
             lessons: (lessonsByUnit.get(text(unit.id)) ?? []).map((lesson) => {
@@ -108,6 +123,7 @@ export async function loadContent(): Promise<boolean> {
                     summary: text(lesson.description),
                     points: list(lesson.points),
                     video: videoByLesson.get(text(lesson.id)),
+                    skills: skillsByLesson.get(text(lesson.id)) ?? [],
                     practice,
                 };
             }),
@@ -142,7 +158,12 @@ export async function loadContent(): Promise<boolean> {
             },
             units: builtUnits,
             exams: builtExams,
-            topics: topics.map((row) => ({ id: text(row.slug) || text(row.id), name: text(row.name) }) as Topic),
+            topics: topics
+                .filter((row) => text(row.course_id) === courseId)
+                .map((row) => ({ id: text(row.slug) || text(row.id), name: text(row.name) }) as Topic),
+            reviews: resources
+                .filter((row) => text(row.course_id) === courseId)
+                .map((row) => ({ title: text(row.title), url: text(row.file_url) })),
         };
 
         hydrateContent(bundle);
