@@ -7,9 +7,10 @@ type RouterState = { path: string; navigate: (to: string) => void };
 const RouterContext = createContext<RouterState>({ path: '/', navigate: () => undefined });
 
 function currentPath(): string {
+    // التوجيه بالـhash فقط، عشان المنصة تشتغل على أي استضافة (GitHub Pages / Vercel)
     const hash = window.location.hash.replace(/^#/, '');
-    const raw = hash || window.location.pathname || '/';
-    const clean = raw.split('?')[0] || '/';
+    if (!hash) return '/';
+    const clean = hash.split('?')[0] || '/';
     return clean.startsWith('/') ? clean : `/${clean}`;
 }
 

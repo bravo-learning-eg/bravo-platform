@@ -13,7 +13,7 @@ const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter(
 
 export async function loadContent(): Promise<boolean> {
     try {
-        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics] = await Promise.all([
+        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics, extraVideos] = await Promise.all([
             rest.select<Row>('courses', 'select=*&order=created_at.asc'),
             rest.select<Row>('units', 'select=*&order=sort_order.asc'),
             rest.select<Row>('lessons', 'select=*&order=sort_order.asc'),
@@ -24,6 +24,7 @@ export async function loadContent(): Promise<boolean> {
             rest.select<Row>('quiz_questions', 'select=*&order=sort_order.asc'),
             rest.select<Row>('lesson_videos', 'select=*'),
             rest.select<Row>('question_topics', 'select=*'),
+            rest.select<Row>('rt_videos', 'select=*').catch(() => [] as Row[]),
         ]);
 
         if (!courses.length || !units.length || !lessons.length) return false;
@@ -78,6 +79,11 @@ export async function loadContent(): Promise<boolean> {
 
         const videoByLesson = new Map<string, string>();
         for (const row of videos) videoByLesson.set(text(row.lesson_id), text(row.video_asset_id));
+        // لينكات الفيديو اللي المدرس بيحطها من لوحته
+        for (const row of extraVideos) {
+            const key = text(row.lesson_id);
+            if (key && text(row.url)) videoByLesson.set(key, text(row.url));
+        }
 
         const lessonsByUnit = new Map<string, Row[]>();
         for (const row of lessons) {
