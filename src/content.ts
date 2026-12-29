@@ -316,15 +316,27 @@ export function findExam(id: string | null): Exam | undefined {
 
 
 // ── تحميل المحتوى من قاعدة البيانات (بيستبدل البيانات الثابتة بعد ما يوصل) ──
+export type Assessment = {
+    id: string;
+    title: string;
+    kind: 'book' | 'mock';
+    minutes: number;
+    passPct: number;
+    attempts: number;
+    questions: Question[];
+};
+
 export type ContentBundle = {
     course: typeof COURSE;
     units: Unit[];
     exams: Exam[];
     topics: Topic[];
     reviews?: Review[];
+    assessments?: Assessment[];
 };
 
 export let REVIEWS: Review[] = [];
+export let ASSESSMENTS: Assessment[] = [];
 
 export function hydrateContent(next: ContentBundle) {
     COURSE = next.course;
@@ -332,6 +344,7 @@ export function hydrateContent(next: ContentBundle) {
     EXAMS = next.exams;
     TOPICS = next.topics;
     REVIEWS = next.reviews ?? [];
+    ASSESSMENTS = next.assessments ?? [];
     // لازم نعيد بناء قائمة الدروس عشان findLesson و unitOf يشوفوا المحتوى الجديد
     LESSONS = UNITS.reduce<Lesson[]>((all, unit) => all.concat(unit.lessons), []);
     BANK = LESSONS.reduce<Question[]>((all, lesson) => all.concat(lesson.practice), []);

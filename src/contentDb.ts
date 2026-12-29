@@ -13,7 +13,7 @@ const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter(
 
 export async function loadContent(gradeId = 'p1', staff = false): Promise<boolean> {
     try {
-        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics, extraVideos, lessonTopics, resources, grades] = await Promise.all([
+        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics, extraVideos, lessonTopics, resources, grades, assessmentRows, assessmentQuestionRows] = await Promise.all([
             rest.select<Row>('courses', 'select=*&order=created_at.asc'),
             rest.select<Row>('units', 'select=*&order=sort_order.asc'),
             rest.select<Row>('lessons', 'select=*&order=sort_order.asc'),
@@ -28,6 +28,8 @@ export async function loadContent(gradeId = 'p1', staff = false): Promise<boolea
             rest.select<Row>('lesson_topics', 'select=*').catch(() => [] as Row[]),
             rest.select<Row>('resources', 'select=*').catch(() => [] as Row[]),
             rest.select<Row>('academic_grades', 'select=id,slug,name').catch(() => [] as Row[]),
+            rest.select<Row>('assessments', 'select=*&order=sort_order.asc').catch(() => [] as Row[]),
+            rest.select<Row>('assessment_questions', 'select=*&order=sort_order.asc').catch(() => [] as Row[]),
         ]);
 
         if (!courses.length || !units.length || !lessons.length) return false;
@@ -175,6 +177,36 @@ export async function loadContent(gradeId = 'p1', staff = false): Promise<boolea
             reviews: resources
                 .filter((row) => text(row.course_id) === courseId)
                 .map((row) => ({ title: text(row.title), url: text(row.file_url) })),
+            assessments: assessmentRows
+                .filter((row) => text(row.course_id) === courseId)
+                .map((row) => ({
+                    id: text(row.slug) || text(row.id),
+                    title: text(row.title),
+                    kind: text(row.kind) === 'book' ? 'book' : 'mock',
+                    minutes: num(row.duration_minutes) || 30,
+                    passPct: num(row.pass_percentage) || 50,
+                    attempts: num(row.attempts_allowed) || 3,
+                    questions: assessmentQuestionRows
+                        .filter((item) => text(item.assessment_id) === text(row.id))
+                        .map((item) => {
+                            const opts = Array.isArray(item.options) ? (item.options as unknown[]).map((value) => String(value)) : [];
+                            const answer = opts.length ? Math.max(0, num(item.correct_index)) : 0;
+                            return {
+                                id: text(item.slug) || text(item.id),
+                                type: (text(item.question_type) || 'mcq') as Question['type'],
+                                text: text(item.question_text),
+                                options: opts,
+                                answer,
+                                topicId: '',
+                                difficulty: 'medium' as Question['difficulty'],
+                                explanation: '',
+                                modelAnswer: text(item.model_answer),
+                                source: text(item.source),
+                                correction: text(item.correction),
+                                image: text(item.image),
+                            } as Question;
+                        }),
+                })),
         };
 
         hydrateContent(bundle);

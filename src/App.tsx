@@ -8,7 +8,7 @@ import type { Ctx, RegisterInput } from './ctx';
 import { Empty, savedText } from './ui';
 import { courseFor } from './catalog';
 import { Courses, Grades, Home, Start, Subjects } from './screens/start';
-import { CoursePage, Exam, ExamLibrary, LessonScreen, Practice, SummaryScreen } from './screens/learn';
+import { AssessmentScreen, Assessments, CoursePage, Exam, ExamLibrary, LessonScreen, Practice, SummaryScreen } from './screens/learn';
 import { Report } from './screens/report';
 import { Activate, Checkout, Register } from './screens/auth';
 import { Account, Teacher, Terms } from './screens/misc';
@@ -308,6 +308,8 @@ export function App() {
                     <Route path="/lesson/*" element={<LessonScreen ctx={ctx} />} />
                     <Route path="/summary" element={<SummaryScreen ctx={ctx} />} />
                     <Route path="/summary/*" element={<SummaryScreen ctx={ctx} />} />
+                    <Route path="/assessments" element={<Assessments ctx={ctx} />} />
+                    <Route path="/assessment/*" element={<AssessmentScreen ctx={ctx} />} />
                     <Route path="/practice" element={<Practice ctx={ctx} />} />
                     <Route path="/exams" element={<ExamLibrary ctx={ctx} />} />
                     <Route path="/report" element={<Report ctx={ctx} />} />

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useRouter } from '../instinct';
 import {
-    COURSE, EXAMS, LESSONS, REVIEWS, TYPE_LABELS, UNITS, findExam, findLesson, isOpenType, topicName, totalLessons,
-    unitOf, type Question, type QuestionType,
+    ASSESSMENTS, COURSE, EXAMS, LESSONS, REVIEWS, TYPE_LABELS, UNITS, findExam, findLesson, isOpenType, topicName,
+    totalLessons, unitOf, type Question, type QuestionType,
 } from '../content';
 import { courseFor, findStage, findSubject } from '../catalog';
 import {
@@ -1013,6 +1013,174 @@ export function Exam({ ctx }: { ctx: Ctx }) {
             {index < questions.length - 1 ? (
                 <button type="button" className="brv-ghost" onClick={() => submit(false)}>سلّم الامتحان دلوقتي</button>
             ) : null}
+        </>
+    );
+}
+
+export function Assessments({ ctx }: { ctx: Ctx }) {
+    if (!ctx.user) return <Empty title="محتاج تدخل الأول" body="ادخل بحسابك عشان تشوف التقييمات." cta={{ label: 'دخول', to: '/' }} />;
+    const books = ASSESSMENTS.filter((item) => item.kind === 'book');
+    const mocks = ASSESSMENTS.filter((item) => item.kind === 'mock');
+    const row = (item: (typeof ASSESSMENTS)[number]) => (
+        <li key={item.id} className="brv-row">
+            <span className="brv-rowbody">
+                <span className="brv-rowtitle">{item.title}</span>
+                <span className="brv-rowmeta">{item.questions.length} سؤال · {item.minutes} دقيقة · النجاح {item.passPct}%</span>
+            </span>
+            <Link to={`/assessment/${item.id}`} className="file-button is-compact brv-btn" data-variant="primary">ابدأ</Link>
+        </li>
+    );
+    return (
+        <>
+            <Crumb items={[{ label: 'الخريطة', to: '/course' }, { label: 'التقييمات' }]} />
+            <h1 className="brv-page-title">التقييمات</h1>
+            <p className="brv-page-sub">تقييمات الكتاب ونماذج الامتحانات — الدرجة بتظهر في آخر التقييم.</p>
+
+            <section className="brv-block">
+                <p className="brv-blocktitle">كتاب التقييمات</p>
+                {books.length ? <ul className="brv-rows">{books.map(row)}</ul> : <p className="brv-rowmeta">مفيش تقييمات مضافة لحد دلوقتي.</p>}
+            </section>
+
+            <section className="brv-block">
+                <p className="brv-blocktitle">نماذج امتحانات</p>
+                {mocks.length ? <ul className="brv-rows">{mocks.map(row)}</ul> : <p className="brv-rowmeta">نماذج الامتحانات هتتضاف قريب.</p>}
+            </section>
+        </>
+    );
+}
+
+export function AssessmentScreen({ ctx }: { ctx: Ctx }) {
+    const routeId = useRouter().path.split('/')[2] ?? '';
+    const assessment = ASSESSMENTS.find((item) => item.id === routeId) ?? ASSESSMENTS[0];
+    const [index, setIndex] = useState(0);
+    const [answers, setAnswers] = useState<Record<string, number>>({});
+    const [written, setWritten] = useState<Record<string, string>>({});
+    const [grades, setGrades] = useState<Record<string, 'correct' | 'review'>>({});
+    const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+    const [zoom, setZoom] = useState('');
+    const [done, setDone] = useState(false);
+
+    if (!ctx.user) return <Empty title="محتاج تدخل الأول" body="ادخل بحسابك عشان تحل التقييم." cta={{ label: 'دخول', to: '/' }} />;
+    if (!assessment) return <Empty title="مفيش تقييمات" body="لسه مفيش تقييم متاح لكورسك." cta={{ label: 'الكورس', to: '/course' }} />;
+
+    const questions = assessment.questions;
+    const closed = questions.filter((item) => !isOpenType(item.type));
+    const openItems = questions.filter((item) => isOpenType(item.type));
+    const score = closed.filter((item) => answers[item.id] === item.answer).length + openItems.filter((item) => grades[item.id] === 'correct').length;
+
+    if (done) {
+        const percent = pct(score, questions.length);
+        return (
+            <>
+                <Crumb items={[{ label: 'التقييمات', to: '/assessments' }, { label: assessment.title }]} />
+                <h1 className="brv-page-title">{assessment.title}</h1>
+                <div className={`brv-score is-${percent >= assessment.passPct ? 'ok' : 'bad'}`}>
+                    <span className="brv-scorevalue">{score}/{questions.length}</span>
+                    <span className="brv-scorenote">{percent}% - {percent >= assessment.passPct ? 'ناجح' : 'محتاج مراجعة'}</span>
+                </div>
+                <div className="brv-actions">
+                    <Link to="/assessments" className="file-button is-compact brv-btn" data-variant="primary">كل التقييمات</Link>
+                </div>
+            </>
+        );
+    }
+
+    const question = questions[index];
+    if (!question) return <Empty title="التقييم فاضي" body="مفيش أسئلة في التقييم ده." cta={{ label: 'التقييمات', to: '/assessments' }} />;
+    const chosen = answers[question.id];
+    const open = isOpenType(question.type);
+    const shown = revealed[question.id];
+
+    return (
+        <>
+            <Crumb items={[{ label: 'التقييمات', to: '/assessments' }, { label: assessment.title }]} />
+            <div className="brv-rowhead">
+                <h1 className="brv-page-title">{assessment.title}</h1>
+                <span className="brv-rowmeta">سؤال {index + 1} من {questions.length}</span>
+            </div>
+            <div className="brv-progress"><span style={{ width: `${Math.round(((index + 1) / questions.length) * 100)}%` }} /></div>
+
+            <section className="brv-question">
+                <p className="brv-question-text"><span className="brv-qnum">{index + 1}</span>{question.text}</p>
+                <p className="brv-rowmeta">{TYPE_LABELS[question.type] ?? question.type}{question.source ? ` · ${question.source}` : ''}</p>
+                {question.image ? (
+                    <figure className="brv-qimage">
+                        <img src={question.image} alt="صورة السؤال" onClick={() => setZoom(question.image ?? '')} />
+                        <figcaption className="brv-rowmeta">اضغط على الصورة لتكبيرها</figcaption>
+                    </figure>
+                ) : null}
+
+                {open ? (
+                    <>
+                        <textarea
+                            className="brv-answerbox"
+                            placeholder="اكتب إجابتك هنا…"
+                            rows={4}
+                            value={written[question.id] ?? ''}
+                            onChange={(event) => setWritten({ ...written, [question.id]: event.target.value })}
+                        />
+                        {!shown ? (
+                            <button
+                                type="button"
+                                className="brv-cta"
+                                disabled={!(written[question.id] ?? '').trim()}
+                                onClick={() => setRevealed({ ...revealed, [question.id]: true })}
+                            >
+                                شوف الإجابة النموذجية
+                            </button>
+                        ) : (
+                            <>
+                                <Notice tone="info">
+                                    الإجابة النموذجية: {question.modelAnswer || 'هتتحط من المدرس.'}
+                                    {question.source ? <span className="brv-rowmeta"> · {question.source}</span> : null}
+                                </Notice>
+                                <div className="brv-actions">
+                                    <button type="button" className={`brv-ghost${grades[question.id] === 'correct' ? ' is-active' : ''}`} onClick={() => setGrades({ ...grades, [question.id]: 'correct' })}>إجابتي صح</button>
+                                    <button type="button" className={`brv-ghost${grades[question.id] === 'review' ? ' is-active' : ''}`} onClick={() => setGrades({ ...grades, [question.id]: 'review' })}>محتاج مراجعة</button>
+                                </div>
+                            </>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        <div className="brv-options">
+                            {question.options.map((option, optionIndex) => {
+                                const isChosen = chosen === optionIndex;
+                                const state = chosen === undefined ? '' : optionIndex === question.answer ? ' is-correct' : isChosen ? ' is-wrong' : '';
+                                return (
+                                    <button key={option} type="button" className={`brv-option${isChosen ? ' is-chosen' : ''}${state}`} onClick={() => setAnswers({ ...answers, [question.id]: optionIndex })}>
+                                        <span className="brv-optiondot" aria-hidden="true" />
+                                        {option}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {chosen !== undefined ? (
+                            <Notice tone={chosen === question.answer ? 'ok' : 'bad'}>
+                                {chosen === question.answer ? 'صح. ' : 'غلط. '}
+                                {question.correction ? `${question.correction} ` : ''}
+                                {question.source ? <span className="brv-rowmeta"> · {question.source}</span> : null}
+                            </Notice>
+                        ) : null}
+                    </>
+                )}
+            </section>
+
+            {zoom ? (
+                <div className="brv-lightbox" role="dialog" onClick={() => setZoom('')}>
+                    <img src={zoom} alt="صورة السؤال مكبّرة" />
+                    <button type="button" className="brv-lightbox-close" onClick={() => setZoom('')}>إغلاق</button>
+                </div>
+            ) : null}
+
+            <div className="brv-actions">
+                <button type="button" className="brv-ghost" disabled={index === 0} onClick={() => setIndex(index - 1)}>السابق</button>
+                {index < questions.length - 1 ? (
+                    <button type="button" className="brv-cta" disabled={open ? !grades[question.id] : chosen === undefined} onClick={() => setIndex(index + 1)}>التالي</button>
+                ) : (
+                    <button type="button" className="brv-cta" onClick={() => setDone(true)}>إنهاء التقييم</button>
+                )}
+            </div>
         </>
     );
 }
