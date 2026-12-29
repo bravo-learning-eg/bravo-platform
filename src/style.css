@@ -1013,7 +1013,8 @@ body { background: var(--brv-bg); color: var(--brv-ink); }
     position: fixed; inset: 0; z-index: 90; background: rgba(16, 26, 46, .92);
     display: grid; place-items: center; padding: 16px; gap: 12px; cursor: zoom-out;
 }
-.brv-lightbox img { max-width: 100%; max-height: 82vh; border-radius: 12px; background: #fff; }
+.brv-lightbox { overflow: auto; }
+.brv-lightbox img { width: 220%; max-width: none; height: auto; border-radius: 12px; background: #fff; cursor: zoom-out; }
 .brv-lightbox-close {
     position: absolute; top: 16px; inset-inline-start: 16px; padding: 10px 18px; border: 0; border-radius: 999px;
     background: #fff; color: var(--brv-ink); font: inherit; font-weight: 700; cursor: pointer;
