@@ -326,6 +326,7 @@ export function App() {
 
             <Closing>
                 نسخة تجريبية - البيانات بتتحفظ على سيرفر برافو (Supabase) وبتفتح من أي جهاز. {savedText(ctx.savedMessage, ctx.ready)}
+                {typeof __BUILD__ !== 'undefined' ? <span className="brv-rowmeta"> · نسخة {__BUILD__}</span> : null}
             </Closing>
         </FileCard>
     );
