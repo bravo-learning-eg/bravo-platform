@@ -5,7 +5,7 @@ import { EMPTY, loadDb, pushDb } from './sync';
 import { loadContent } from './contentDb';
 import { auth, rest, signOut } from './sb';
 import type { Ctx, RegisterInput } from './ctx';
-import { savedText } from './ui';
+import { Empty, savedText } from './ui';
 import { courseFor } from './catalog';
 import { Courses, Grades, Home, Start, Subjects } from './screens/start';
 import { CoursePage, Exam, ExamLibrary, LessonScreen, Practice } from './screens/learn';
