@@ -1,4 +1,18 @@
-export type QuestionType = 'mcq' | 'tf';
+export type QuestionType = 'mcq' | 'tf' | 'explain' | 'evidence' | 'results' | 'map' | 'compare' | 'relationship';
+
+// أنواع إجابتها مفتوحة: الطالب يكتب، يشوف الإجابة النموذجية، ويقيّم نفسه
+export const OPEN_TYPES: QuestionType[] = ['explain', 'evidence', 'results', 'map', 'compare', 'relationship'];
+export const TYPE_LABELS: Record<QuestionType, string> = {
+    tf: 'صح / غلط',
+    mcq: 'اختيار من متعدد',
+    explain: 'بم تفسر',
+    evidence: 'دلّل',
+    results: 'ما النتائج المترتبة على',
+    map: 'خرائط',
+    compare: 'قارن بين',
+    relationship: 'ما العلاقة بين',
+};
+export const isOpenType = (type: QuestionType) => OPEN_TYPES.includes(type);
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export type Question = {
@@ -10,6 +24,12 @@ export type Question = {
     topicId: string;
     difficulty: Difficulty;
     explanation: string;
+    // الأسئلة المفتوحة: الإجابة النموذجية من الكتاب + صفحة المصدر
+    modelAnswer?: string;
+    // صفحة الكتاب اللي السؤال منها
+    source?: string;
+    // تصويب العبارة في أسئلة صح/غلط
+    correction?: string;
 };
 
 export type Topic = { id: string; name: string };
@@ -23,6 +43,8 @@ export type Lesson = {
     minutes: number;
     summary: string;
     points: string[];
+    // كروت ملخص الدرس (من لوحة المدرس)
+    summaryPoints?: string[];
     video?: string;
     pdf?: { title: string; size: string };
     practice: Question[];

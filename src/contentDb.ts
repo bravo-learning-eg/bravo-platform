@@ -124,6 +124,7 @@ export async function loadContent(gradeId = 'p1', staff = false): Promise<boolea
                     minutes: num(lesson.estimated_minutes),
                     summary: text(lesson.description),
                     points: list(lesson.points),
+                    summaryPoints: list(lesson.summary_points),
                     video: videoByLesson.get(text(lesson.id)),
                     skills: skillsByLesson.get(text(lesson.id)) ?? [],
                     practice,

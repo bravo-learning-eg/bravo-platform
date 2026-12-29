@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useRouter } from '../instinct';
 import {
-    COURSE, EXAMS, LESSONS, REVIEWS, UNITS, findExam, findLesson, topicName, totalLessons, unitOf, type Question,
+    COURSE, EXAMS, LESSONS, REVIEWS, TYPE_LABELS, UNITS, findExam, findLesson, isOpenType, topicName, totalLessons,
+    unitOf, type Question, type QuestionType,
 } from '../content';
 import { courseFor, findStage, findSubject } from '../catalog';
 import {
@@ -319,6 +320,16 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
 
             <div className="brv-examcta">
                 <div>
+                    <p className="brv-examcta-title">ملخص الدرس</p>
+                    <p className="brv-examcta-meta">
+                        {lesson.summaryPoints?.length ? `${lesson.summaryPoints.length} نقطة مختصرة` : 'كروت قصيرة بأهم نقط الدرس'}
+                    </p>
+                </div>
+                <Link to={`/summary/${lesson.id}`} className="file-button is-compact brv-btn" data-variant="primary">افتح الملخص</Link>
+            </div>
+
+            <div className="brv-examcta">
+                <div>
                     <p className="brv-examcta-title">تدريب الدرس</p>
                     <p className="brv-examcta-meta">
                         {lesson.practice.length} أسئلة · تصحيح فوري وشرح بعد كل سؤال
@@ -336,37 +347,66 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
 }
 
 export function Practice({ ctx }: { ctx: Ctx }) {
-    const lesson = findLesson(ctx.lessonId) ?? UNITS[0]?.lessons[0] ?? findLesson('l1');
+    const [lessonId, setLessonId] = useState(ctx.lessonId);
+    const lesson = findLesson(lessonId) ?? UNITS[0]?.lessons[0] ?? findLesson('l1');
+    const [type, setType] = useState<QuestionType | 'all'>('all');
+    const [count, setCount] = useState(10);
+    const [stage, setStage] = useState<'setup' | 'run' | 'done'>('setup');
+    const [pool, setPool] = useState<Question[]>([]);
     const [index, setIndex] = useState(0);
     const [answers, setAnswers] = useState<Record<string, number>>({});
-    const [done, setDone] = useState(false);
+    const [written, setWritten] = useState<Record<string, string>>({});
+    const [grades, setGrades] = useState<Record<string, 'correct' | 'review'>>({});
+    const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+    const [draft, setDraft] = useState('');
     const [attempt, setAttempt] = useState<Attempt | null>(null);
 
-    useEffect(() => {
-        setIndex(0);
-        setAnswers({});
-        setDone(false);
-        setAttempt(null);
-    }, [lesson?.id]);
-
-    if (!lesson || !ctx.user) {
+    if (!ctx.user) {
+        return <Empty title="مفيش تدريب" body="ادخل بحسابك الأول." cta={{ label: 'دخول', to: '/' }} />;
+    }
+    if (!lesson) {
         return <Empty title="مفيش تدريب" body="اختار درس من الخريطة الأول." cta={{ label: 'الخريطة', to: '/course' }} />;
     }
 
     const extra = (ctx.db.imported ?? []).filter((item) => item.lessonId === lesson.id);
-    const questions: Question[] = [
+    const all: Question[] = [
         ...lesson.practice,
         ...extra.map((item) => ({
             id: item.id, type: item.type, text: item.text, options: item.options, answer: item.answer,
             topicId: item.topicId, difficulty: item.difficulty, explanation: item.explanation,
         })),
     ];
-    const question = questions[index];
-    const chosen = answers[question.id];
+    const ofType = (value: QuestionType | 'all') => all.filter((item) => value === 'all' || item.type === value);
+
+    const start = () => {
+        const picked = ofType(type);
+        const shuffled = [...picked].sort(() => Math.random() - 0.5).slice(0, Math.max(1, Math.min(count, picked.length)));
+        if (!shuffled.length) return;
+        setPool(shuffled);
+        setIndex(0);
+        setAnswers({});
+        setWritten({});
+        setGrades({});
+        setRevealed({});
+        setDraft('');
+        setAttempt(null);
+        setStage('run');
+    };
 
     const finish = () => {
-        const byTopic = byTopicOf(questions, answers);
-        const score = questions.filter((item) => answers[item.id] === item.answer).length;
+        const closed = pool.filter((item) => !isOpenType(item.type));
+        const openItems = pool.filter((item) => isOpenType(item.type));
+        const score = closed.filter((item) => answers[item.id] === item.answer).length
+            + openItems.filter((item) => grades[item.id] === 'correct').length;
+        const byTopic: Record<string, { c: number; n: number }> = {};
+        const byType: Record<string, { c: number; n: number }> = {};
+        for (const item of pool) {
+            const good = isOpenType(item.type) ? grades[item.id] === 'correct' : answers[item.id] === item.answer;
+            const topicCell = byTopic[item.topicId] ?? { c: 0, n: 0 };
+            byTopic[item.topicId] = { c: topicCell.c + (good ? 1 : 0), n: topicCell.n + 1 };
+            const typeCell = byType[item.type] ?? { c: 0, n: 0 };
+            byType[item.type] = { c: typeCell.c + (good ? 1 : 0), n: typeCell.n + 1 };
+        }
         const record: Attempt = {
             id: newId('a'),
             userId: ctx.user!.id,
@@ -375,9 +415,12 @@ export function Practice({ ctx }: { ctx: Ctx }) {
             title: `تدريب: ${lesson.title}`,
             answers,
             score,
-            total: questions.length,
+            total: pool.length,
             at: nowIso(),
             byTopic,
+            written,
+            selfGrades: grades,
+            byType,
         };
         const existing = progressOf(ctx.db, ctx.user.id, lesson.id);
         const progress: Progress = {
@@ -393,23 +436,103 @@ export function Practice({ ctx }: { ctx: Ctx }) {
             progress: [...ctx.db.progress.filter((item) => !(item.userId === ctx.user!.id && item.lessonId === lesson.id)), progress],
         });
         setAttempt(record);
-        setDone(true);
+        setStage('done');
     };
 
-    if (done && attempt) {
-        const wrong = questions.filter((item) => answers[item.id] !== item.answer);
+    if (stage === 'setup') {
+        const types: (QuestionType | 'all')[] = ['all', 'tf', 'mcq', 'explain', 'evidence', 'results', 'map', 'compare', 'relationship'];
+        const chosenCount = ofType(type).length;
+        return (
+            <>
+                <Crumb items={[{ label: 'الخريطة', to: '/course' }, { label: 'التدريب' }]} />
+                <h1 className="brv-page-title">تدريب</h1>
+                <p className="brv-page-sub">اختار الدرس ونوع الأسئلة وعددها، وابدأ.</p>
+
+                <section className="brv-block">
+                    <p className="brv-blocktitle">الدرس</p>
+                    <select className="brv-select" value={lesson.id} onChange={(event) => setLessonId(event.target.value)}>
+                        {UNITS.flatMap((unit) => unit.lessons).map((item) => (
+                            <option key={item.id} value={item.id}>{item.title}</option>
+                        ))}
+                    </select>
+                </section>
+
+                <section className="brv-block">
+                    <p className="brv-blocktitle">نوع الأسئلة</p>
+                    <div className="brv-typegrid">
+                        {types.map((value) => {
+                            const total = ofType(value).length;
+                            return (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    className={`brv-typebtn${type === value ? ' is-active' : ''}`}
+                                    onClick={() => setType(value)}
+                                >
+                                    <span className="brv-typelabel">{value === 'all' ? 'كل الأنواع' : TYPE_LABELS[value]}</span>
+                                    <span className="brv-typemeta">{total} سؤال</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {!chosenCount ? <Notice tone="bad">مفيش أسئلة من النوع ده في الدرس ده لحد دلوقتي.</Notice> : null}
+                </section>
+
+                <section className="brv-block">
+                    <p className="brv-blocktitle">عدد الأسئلة</p>
+                    <div className="brv-actions">
+                        {[5, 10, 15].map((value) => (
+                            <button
+                                key={value}
+                                type="button"
+                                className={`brv-ghost${count === value ? ' is-active' : ''}`}
+                                onClick={() => setCount(value)}
+                            >
+                                {value}
+                            </button>
+                        ))}
+                    </div>
+                </section>
+
+                <div className="brv-actions">
+                    <button type="button" className="brv-cta" disabled={!chosenCount} onClick={start}>ابدأ التدريب</button>
+                </div>
+            </>
+        );
+    }
+
+    if (stage === 'done' && attempt) {
+        const openItems = pool.filter((item) => isOpenType(item.type));
+        const wrong = pool.filter((item) => (isOpenType(item.type) ? grades[item.id] !== 'correct' : answers[item.id] !== item.answer));
         const topics = Object.entries(attempt.byTopic).map(([topicId, value]) => ({
             topicId,
             mastery: Math.round(((value.c + 2) / (value.n + 4)) * 100),
         }));
         return (
             <>
-                <Crumb items={[{ label: 'الخريطة', to: '/course' }, { label: lesson.title, to: '/lesson' }, { label: 'نتيجة التدريب' }]} />
+                <Crumb items={[{ label: lesson.title, to: `/lesson/${lesson.id}` }, { label: 'نتيجة التدريب' }]} />
                 <h1 className="brv-page-title">نتيجة التدريب</h1>
                 <div className={`brv-score is-${pct(attempt.score, attempt.total) >= 50 ? 'ok' : 'bad'}`}>
                     <span className="brv-scorevalue">{attempt.score}/{attempt.total}</span>
                     <span className="brv-scorenote">{pct(attempt.score, attempt.total)}% - {pct(attempt.score, attempt.total) >= 50 ? 'تمام، كمّل' : 'محتاج مراجعة'}</span>
                 </div>
+                {openItems.length ? (
+                    <Notice tone="info">الأسئلة المفتوحة ({openItems.length}) محسوبة بتقييمك لنفسك بعد ما شفت الإجابة النموذجية.</Notice>
+                ) : null}
+                <section className="brv-block">
+                    <p className="brv-blocktitle">الأنواع</p>
+                    <ul className="brv-rows">
+                        {Object.entries(attempt.byType ?? {}).map(([typeId, value]) => (
+                            <li key={typeId} className="brv-row">
+                                <span className="brv-rowbody">
+                                    <span className="brv-rowtitle">{TYPE_LABELS[typeId as QuestionType] ?? typeId}</span>
+                                    <span className="brv-rowmeta">{value.c} صح من {value.n}</span>
+                                </span>
+                                <Pill tone={value.c === value.n ? 'ok' : 'warn'}>{Math.round((value.c / (value.n || 1)) * 100)}%</Pill>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
                 <section className="brv-block">
                     <p className="brv-blocktitle">المهارات</p>
                     <ul className="brv-rows">
@@ -426,69 +549,168 @@ export function Practice({ ctx }: { ctx: Ctx }) {
                 </section>
                 {wrong.length ? (
                     <section className="brv-block">
-                        <p className="brv-blocktitle">أسئلة غلطت فيها</p>
+                        <p className="brv-blocktitle">أسئلة محتاجة مراجعة</p>
                         <ul className="brv-rows">
                             {wrong.map((item) => (
                                 <li key={item.id} className="brv-row is-stacked">
                                     <span className="brv-rowtitle">{item.text}</span>
-                                    <span className="brv-rowmeta">الصح: {item.options[item.answer]} - {item.explanation}</span>
+                                    <span className="brv-rowmeta">
+                                        {isOpenType(item.type) ? `الإجابة النموذجية: ${item.modelAnswer ?? '-'}` : `الصح: ${item.options[item.answer]}`}
+                                        {item.source ? ` · ${item.source}` : ''}
+                                    </span>
                                 </li>
                             ))}
                         </ul>
                     </section>
                 ) : null}
                 <div className="brv-actions">
-                    <button type="button" className="brv-ghost" onClick={() => { setAnswers({}); setIndex(0); setDone(false); setAttempt(null); }}>أعد التدريب</button>
-                    <Link to="/lesson" className="file-button is-compact brv-btn" data-variant="primary">رجوع للدرس</Link>
+                    <button type="button" className="brv-ghost" onClick={() => setStage('setup')}>أعد التدريب</button>
+                    <Link to={`/lesson/${lesson.id}`} className="file-button is-compact brv-btn" data-variant="primary">رجوع للدرس</Link>
                 </div>
             </>
         );
     }
 
+    const question = pool[index];
+    if (!question) return <Empty title="مفيش أسئلة" body="ارجع واختار نوع تاني." cta={{ label: 'التدريب', to: '/practice' }} />;
+    const chosen = answers[question.id];
+    const open = isOpenType(question.type);
+    const shown = revealed[question.id];
+
     return (
         <>
-            <Crumb items={[{ label: lesson.title, to: '/lesson' }, { label: 'التدريب' }]} />
+            <Crumb items={[{ label: lesson.title, to: `/lesson/${lesson.id}` }, { label: 'التدريب' }]} />
             <div className="brv-rowhead">
                 <h1 className="brv-page-title">تدريب: {lesson.title}</h1>
-                <span className="brv-rowmeta">سؤال {index + 1} من {questions.length}</span>
+                <span className="brv-rowmeta">سؤال {index + 1} من {pool.length}</span>
             </div>
-            <div className="brv-progress"><span style={{ width: `${Math.round(((index + 1) / questions.length) * 100)}%` }} /></div>
+            <div className="brv-progress"><span style={{ width: `${Math.round(((index + 1) / pool.length) * 100)}%` }} /></div>
 
             <section className="brv-question">
                 <p className="brv-question-text"><span className="brv-qnum">{index + 1}</span>{question.text}</p>
-                <div className="brv-options">
-                    {question.options.map((option, optionIndex) => {
-                        const isChosen = chosen === optionIndex;
-                        const state = chosen === undefined ? '' : optionIndex === question.answer ? ' is-correct' : isChosen ? ' is-wrong' : '';
-                        return (
+                <p className="brv-rowmeta">{TYPE_LABELS[question.type] ?? question.type}{question.source ? ` · ${question.source}` : ''}</p>
+
+                {open ? (
+                    <>
+                        <textarea
+                            className="brv-answerbox"
+                            placeholder="اكتب إجابتك هنا…"
+                            value={written[question.id] ?? draft}
+                            onChange={(event) => { setDraft(event.target.value); setWritten({ ...written, [question.id]: event.target.value }); }}
+                            rows={4}
+                        />
+                        {!shown ? (
                             <button
-                                key={option}
                                 type="button"
-                                className={`brv-option${isChosen ? ' is-chosen' : ''}${state}`}
-                                onClick={() => setAnswers({ ...answers, [question.id]: optionIndex })}
+                                className="brv-cta"
+                                disabled={!(written[question.id] ?? '').trim()}
+                                onClick={() => setRevealed({ ...revealed, [question.id]: true })}
                             >
-                                <span className="brv-optiondot" aria-hidden="true" />
-                                {option}
+                                شوف الإجابة النموذجية
                             </button>
-                        );
-                    })}
-                </div>
-                {chosen !== undefined ? (
-                    <Notice tone={chosen === question.answer ? 'ok' : 'bad'}>
-                        {chosen === question.answer ? 'صح. ' : 'غلط. '}
-                        {question.explanation}
-                        <span className="brv-rowmeta"> · المهارة: {topicName(question.topicId)}</span>
-                    </Notice>
-                ) : null}
+                        ) : (
+                            <>
+                                <Notice tone="info">
+                                    الإجابة النموذجية: {question.modelAnswer || question.explanation || 'هتتحط من المدرس.'}
+                                    {question.source ? <span className="brv-rowmeta"> · {question.source}</span> : null}
+                                </Notice>
+                                <div className="brv-actions">
+                                    <button
+                                        type="button"
+                                        className={`brv-ghost${grades[question.id] === 'correct' ? ' is-active' : ''}`}
+                                        onClick={() => setGrades({ ...grades, [question.id]: 'correct' })}
+                                    >
+                                        إجابتي صح
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`brv-ghost${grades[question.id] === 'review' ? ' is-active' : ''}`}
+                                        onClick={() => setGrades({ ...grades, [question.id]: 'review' })}
+                                    >
+                                        محتاج مراجعة
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        <div className="brv-options">
+                            {question.options.map((option, optionIndex) => {
+                                const isChosen = chosen === optionIndex;
+                                const state = chosen === undefined ? '' : optionIndex === question.answer ? ' is-correct' : isChosen ? ' is-wrong' : '';
+                                return (
+                                    <button
+                                        key={option}
+                                        type="button"
+                                        className={`brv-option${isChosen ? ' is-chosen' : ''}${state}`}
+                                        onClick={() => setAnswers({ ...answers, [question.id]: optionIndex })}
+                                    >
+                                        <span className="brv-optiondot" aria-hidden="true" />
+                                        {option}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {chosen !== undefined ? (
+                            <Notice tone={chosen === question.answer ? 'ok' : 'bad'}>
+                                {chosen === question.answer ? 'صح. ' : 'غلط. '}
+                                {question.correction ? `${question.correction} ` : ''}
+                                {question.explanation}
+                                <span className="brv-rowmeta"> · المهارة: {topicName(question.topicId)}</span>
+                                {question.source ? <span className="brv-rowmeta"> · {question.source}</span> : null}
+                            </Notice>
+                        ) : null}
+                    </>
+                )}
             </section>
 
             <div className="brv-actions">
-                <button type="button" className="brv-ghost" disabled={index === 0} onClick={() => setIndex(index - 1)}>السابق</button>
-                {index < questions.length - 1 ? (
-                    <button type="button" className="brv-cta" onClick={() => setIndex(index + 1)}>التالي</button>
+                <button type="button" className="brv-ghost" disabled={index === 0} onClick={() => { setIndex(index - 1); setDraft(''); }}>السابق</button>
+                {index < pool.length - 1 ? (
+                    <button
+                        type="button"
+                        className="brv-cta"
+                        disabled={open ? !grades[question.id] : chosen === undefined}
+                        onClick={() => { setIndex(index + 1); setDraft(''); }}
+                    >
+                        التالي
+                    </button>
                 ) : (
                     <button type="button" className="brv-cta" onClick={finish}>إنهاء التدريب</button>
                 )}
+            </div>
+        </>
+    );
+}
+
+export function SummaryScreen({ ctx }: { ctx: Ctx }) {
+    const routeSlug = useRouter().path.split('/')[2] ?? '';
+    const lesson = findLesson(routeSlug || ctx.lessonId) ?? UNITS[0]?.lessons[0] ?? findLesson('l1');
+    if (!lesson) return <Empty title="الملخص مش موجود" body="ارجع للكورس واختار درس." cta={{ label: 'الكورس', to: '/course' }} />;
+    const cards = lesson.summaryPoints?.length ? lesson.summaryPoints : lesson.points;
+    return (
+        <>
+            <Crumb items={[{ label: lesson.title, to: `/lesson/${lesson.id}` }, { label: 'ملخص الدرس' }]} />
+            <h1 className="brv-page-title">ملخص الدرس</h1>
+            <p className="brv-page-sub">{lesson.title}</p>
+            {cards.length ? (
+                <div className="brv-summarygrid">
+                    {cards.map((point, position) => (
+                        <div className="brv-summarycard" key={point}>
+                            <span className="brv-summarynum">{position + 1}</span>
+                            <p className="brv-summarytext">{point}</p>
+                        </div>
+                    ))}
+                </div>
+            ) : (
+                <div className="brv-placeholder">
+                    <p>ملخص الدرس بيتحط من لوحة المدرس قريب.</p>
+                </div>
+            )}
+            <div className="brv-actions">
+                <Link to={`/lesson/${lesson.id}`} className="brv-ghost">رجوع للدرس</Link>
+                <Link to="/practice" className="file-button brv-btn" data-variant="primary">تدريب على الدرس</Link>
             </div>
         </>
     );

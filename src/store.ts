@@ -35,6 +35,10 @@ export type Attempt = {
     total: number;
     at: string;
     byTopic: Record<string, { c: number; n: number }>;
+    // إجابات الأسئلة المفتوحة + تقييم الطالب لنفسه + إحصاء لكل نوع سؤال
+    written?: Record<string, string>;
+    selfGrades?: Record<string, 'correct' | 'review'>;
+    byType?: Record<string, { c: number; n: number }>;
 };
 
 export type Progress = {

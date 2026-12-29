@@ -970,3 +970,35 @@ body { background: var(--brv-bg); color: var(--brv-ink); }
     font-weight: 700; color: var(--brv-red); cursor: pointer;
 }
 .brv-linkbtn:hover { color: var(--brv-red-dark); text-decoration: underline; }
+
+/* شاشة التدريب بالنوع */
+.brv-select {
+    width: 100%; max-width: 520px; padding: 12px 14px; font: inherit; font-size: 15px;
+    border: 1px solid var(--brv-line); border-radius: 12px; background: #fff; color: var(--brv-ink);
+}
+.brv-typegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.brv-typebtn {
+    display: grid; gap: 4px; text-align: right; padding: 12px 14px; cursor: pointer;
+    border: 1px solid var(--brv-line); border-radius: 14px; background: #fff; font: inherit;
+}
+.brv-typebtn.is-active { border-color: var(--brv-red); box-shadow: 0 0 0 2px rgba(200, 16, 46, .12); background: var(--brv-tint); }
+.brv-typelabel { font-weight: 700; font-size: 14px; color: var(--brv-ink); }
+.brv-typemeta { font-size: 12px; color: var(--brv-ink2); }
+.brv-ghost.is-active { border-color: var(--brv-red); color: var(--brv-red); font-weight: 700; }
+.brv-answerbox {
+    width: 100%; margin: 12px 0; padding: 12px 14px; font: inherit; font-size: 15px; line-height: 1.8;
+    border: 1px solid var(--brv-line); border-radius: 12px; resize: vertical; background: #fff; color: var(--brv-ink);
+}
+.brv-answerbox:focus { outline: 2px solid rgba(200, 16, 46, .18); border-color: var(--brv-red); }
+/* كروت ملخص الدرس */
+.brv-summarygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 18px 0; }
+.brv-summarycard {
+    display: flex; gap: 12px; align-items: flex-start; padding: 16px;
+    border: 1px solid var(--brv-line); border-radius: 16px; background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 26, 46, .05);
+}
+.brv-summarynum {
+    flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--brv-tint); color: var(--brv-red); font-weight: 800; font-size: 14px;
+}
+.brv-summarytext { margin: 0; font-size: 15px; line-height: 1.85; color: var(--brv-ink); }

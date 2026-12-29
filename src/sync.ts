@@ -120,6 +120,14 @@ export async function loadDb(): Promise<DB> {
             score: num(row.score),
             total: num(row.total),
             at: text(row.at),
+            written: (row.written as Record<string, string>) ?? {},
+            selfGrades: (row.self_grades as Record<string, 'correct' | 'review'>) ?? {},
+            byType: Object.fromEntries(
+                Object.entries((row.by_type as Record<string, unknown>) ?? {}).map(([type, value]) => {
+                    const item = (value ?? {}) as Row;
+                    return [type, { c: num(item.c), n: num(item.n) }];
+                }),
+            ),
             byTopic: Object.fromEntries(
                 Object.entries((row.by_topic as Record<string, unknown>) ?? {}).map(([topic, value]) => {
                     const item = (value ?? {}) as Row;
@@ -271,6 +279,9 @@ const defs: Def[] = [
                 total: item.total,
                 at: toIso(item.at),
                 by_topic: item.byTopic ?? {},
+                written: item.written ?? {},
+                self_grades: item.selfGrades ?? {},
+                by_type: item.byType ?? {},
             })),
         keyOf: (row) => text(row.id),
         filter: (row) => `id=eq.${text(row.id)}`,
