@@ -537,7 +537,7 @@ function ContentTab({ ctx, setNotice }: { ctx: Ctx; setNotice: (value: string) =
                                                     {count} سؤال في البنك{count === 0 ? ' · محتاج أسئلة' : ''}
                                                 </span>
                                             </span>
-                                            <Pill tone={lesson.is_published ? 'ok' : 'warn'}>
+                                            <Pill tone={lesson.is_published ? 'quiet' : 'bad'}>
                                                 {lesson.is_published ? 'منشور' : 'مخفي'}
                                             </Pill>
                                             <button
