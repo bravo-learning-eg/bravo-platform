@@ -37,6 +37,8 @@ export type Question = {
     correction?: string;
     // صورة السؤال (خريطة مثلاً) — رابط في مخزن برافو
     image?: string;
+    // جزء مكبّر من الخريطة (اختياري)
+    imageZoom?: string;
 };
 
 export type Topic = { id: string; name: string };

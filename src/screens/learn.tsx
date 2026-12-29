@@ -599,6 +599,12 @@ export function Practice({ ctx }: { ctx: Ctx }) {
                         <figcaption className="brv-rowmeta">اضغط على الصورة لتكبيرها</figcaption>
                     </figure>
                 ) : null}
+                {question.imageZoom ? (
+                    <figure className="brv-qimage brv-qzoom">
+                        <figcaption className="brv-blocktitle">جزء مكبّر</figcaption>
+                        <img src={question.imageZoom} alt="جزء مكبّر من الخريطة" onClick={() => setZoom(question.imageZoom ?? '')} />
+                    </figure>
+                ) : null}
 
                 {open ? (
                     <>
@@ -1107,6 +1113,12 @@ export function AssessmentScreen({ ctx }: { ctx: Ctx }) {
                     <figure className="brv-qimage">
                         <img src={question.image} alt="صورة السؤال" onClick={() => setZoom(question.image ?? '')} />
                         <figcaption className="brv-rowmeta">اضغط على الصورة لتكبيرها</figcaption>
+                    </figure>
+                ) : null}
+                {question.imageZoom ? (
+                    <figure className="brv-qimage brv-qzoom">
+                        <figcaption className="brv-blocktitle">جزء مكبّر</figcaption>
+                        <img src={question.imageZoom} alt="جزء مكبّر من الخريطة" onClick={() => setZoom(question.imageZoom ?? '')} />
                     </figure>
                 ) : null}
 
