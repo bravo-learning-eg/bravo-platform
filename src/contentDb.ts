@@ -11,9 +11,9 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const num = (value: unknown): number => (typeof value === 'number' ? value : Number(value) || 0);
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
-export async function loadContent(gradeId = 'p1'): Promise<boolean> {
+export async function loadContent(gradeId = 'p1', staff = false): Promise<boolean> {
     try {
-        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics, extraVideos, lessonTopics, resources] = await Promise.all([
+        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics, extraVideos, lessonTopics, resources, grades] = await Promise.all([
             rest.select<Row>('courses', 'select=*&order=created_at.asc'),
             rest.select<Row>('units', 'select=*&order=sort_order.asc'),
             rest.select<Row>('lessons', 'select=*&order=sort_order.asc'),
@@ -27,6 +27,7 @@ export async function loadContent(gradeId = 'p1'): Promise<boolean> {
             rest.select<Row>('rt_videos', 'select=*').catch(() => [] as Row[]),
             rest.select<Row>('lesson_topics', 'select=*').catch(() => [] as Row[]),
             rest.select<Row>('resources', 'select=*').catch(() => [] as Row[]),
+            rest.select<Row>('academic_grades', 'select=id,slug,name').catch(() => [] as Row[]),
         ]);
 
         if (!courses.length || !units.length || !lessons.length) return false;
@@ -106,7 +107,8 @@ export async function loadContent(gradeId = 'p1'): Promise<boolean> {
             lessonsByUnit.set(key, [...(lessonsByUnit.get(key) ?? []), row]);
         }
 
-        const builtUnits: Unit[] = courseUnits.map((unit) => ({
+        const gradeRow = grades.find((row) => text(row.id) === text(course.grade_id));
+        const builtUnitsAll: Unit[] = courseUnits.map((unit) => ({
             id: text(unit.slug) || text(unit.id),
             title: text(unit.title),
             lessons: (lessonsByUnit.get(text(unit.id)) ?? []).map((lesson) => {
@@ -129,6 +131,9 @@ export async function loadContent(gradeId = 'p1'): Promise<boolean> {
             }),
         }));
 
+        // الوحدات اللي كل دروسها لسه مجدولة مش بتظهر للطالب
+        const builtUnits = staff ? builtUnitsAll : builtUnitsAll.filter((unit) => unit.lessons.length > 0);
+
         const builtExams: Exam[] = examQuizzes.map((quiz) => {
             const questionIds = quizQuestionsByQuiz.get(text(quiz.id)) ?? [];
             return {
@@ -150,8 +155,8 @@ export async function loadContent(gradeId = 'p1'): Promise<boolean> {
                 id: text(course.slug) || courseId,
                 name: text(course.title),
                 stage: 'إعدادي',
-                grade: 'الصف الأول الإعدادي',
-                gradeId: 'p1',
+                grade: text(gradeRow?.name) || 'الصف الأول الإعدادي',
+                gradeId: text(gradeRow?.slug) || 'p1',
                 term: 'الترم الأول',
                 termId: 't1',
                 line: text(course.title),
