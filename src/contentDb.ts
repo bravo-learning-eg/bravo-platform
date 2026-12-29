@@ -71,7 +71,6 @@ export async function loadContent(gradeId = 'p1', staff = false): Promise<boolea
                 source: text(row.source) || text(row.book_page),
                 correction: text(row.correction),
                 image: text(row.image),
-                imageZoom: text(row.image_zoom),
             };
         };
 
@@ -205,7 +204,6 @@ export async function loadContent(gradeId = 'p1', staff = false): Promise<boolea
                                 source: text(item.source),
                                 correction: text(item.correction),
                                 image: text(item.image),
-                                imageZoom: text(item.image_zoom),
                             } as Question;
                         }),
                 })),
