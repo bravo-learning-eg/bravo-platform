@@ -146,6 +146,9 @@ export function App() {
         setDb(fresh);
         setUserId(id);
         if (me.stageId) setPickRaw({ levelId: 'prep', stageId: me.stageId, subjectId: me.subjects[0] ?? null });
+        if (me.role === 'teacher' && !window.location.hash.includes('/teacher')) {
+            window.location.hash = '/teacher';
+        }
         return null;
     };
 
@@ -275,6 +278,7 @@ export function App() {
             <div className="brv-bar">
                 <NavLink to="/" end className="brv-brand"><span className="brv-mark" aria-hidden="true">ب</span>برافو</NavLink>
                 <nav className="brv-nav" aria-label="أقسام المنصة">
+                    {user?.role === 'teacher' ? <NavLink to="/teacher">لوحة المدرس</NavLink> : null}
                     {user ? <NavLink to="/course">كورساتي</NavLink> : null}
                     {user ? <NavLink to="/account">حسابي</NavLink> : null}
                     {user ? <NavLink to="/terms">الشروط</NavLink> : null}
