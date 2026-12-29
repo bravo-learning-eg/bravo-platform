@@ -558,7 +558,7 @@ export function Practice({ ctx }: { ctx: Ctx }) {
                                 <li key={item.id} className="brv-row is-stacked">
                                     <span className="brv-rowtitle">{item.text}</span>
                                     <span className="brv-rowmeta">
-                                        {isOpenType(item.type) ? `الإجابة النموذجية: ${item.modelAnswer ?? '-'}` : `الصح: ${item.options[item.answer]}`}
+                                        {isOpenType(item.type) ? (item.modelAnswer ? `الإجابة النموذجية: ${item.modelAnswer}` : 'الإجابة في الكتاب') : `الصح: ${item.options[item.answer]}`}
                                         {item.source ? ` · ${item.source}` : ''}
                                     </span>
                                 </li>
@@ -610,18 +610,31 @@ export function Practice({ ctx }: { ctx: Ctx }) {
                             rows={4}
                         />
                         {!shown ? (
-                            <button
-                                type="button"
-                                className="brv-cta"
-                                disabled={!(written[question.id] ?? '').trim()}
-                                onClick={() => setRevealed({ ...revealed, [question.id]: true })}
-                            >
-                                شوف الإجابة النموذجية
-                            </button>
+                            (written[question.id] ?? '').trim() ? (
+                                <button
+                                    type="button"
+                                    className="brv-cta"
+                                    onClick={() => setRevealed({ ...revealed, [question.id]: true })}
+                                >
+                                    شوف الإجابة النموذجية
+                                </button>
+                            ) : (
+                                <div className="brv-actions">
+                                    <button
+                                        type="button"
+                                        className="brv-ghost"
+                                        onClick={() => setRevealed({ ...revealed, [question.id]: true })}
+                                    >
+                                        مش عارف — وريني الإجابة
+                                    </button>
+                                </div>
+                            )
                         ) : (
                             <>
                                 <Notice tone="info">
-                                    الإجابة النموذجية: {question.modelAnswer || question.explanation || 'هتتحط من المدرس.'}
+                                    {question.modelAnswer || question.explanation
+                                        ? `الإجابة النموذجية: ${question.modelAnswer || question.explanation}`
+                                        : 'الإجابة في الكتاب، راجع الصفحة وصحّح إجابتك بنفسك.'}
                                     {question.source ? <span className="brv-rowmeta"> · {question.source}</span> : null}
                                 </Notice>
                                 <div className="brv-actions">
@@ -1120,18 +1133,31 @@ export function AssessmentScreen({ ctx }: { ctx: Ctx }) {
                             onChange={(event) => setWritten({ ...written, [question.id]: event.target.value })}
                         />
                         {!shown ? (
-                            <button
-                                type="button"
-                                className="brv-cta"
-                                disabled={!(written[question.id] ?? '').trim()}
-                                onClick={() => setRevealed({ ...revealed, [question.id]: true })}
-                            >
-                                شوف الإجابة النموذجية
-                            </button>
+                            (written[question.id] ?? '').trim() ? (
+                                <button
+                                    type="button"
+                                    className="brv-cta"
+                                    onClick={() => setRevealed({ ...revealed, [question.id]: true })}
+                                >
+                                    شوف الإجابة النموذجية
+                                </button>
+                            ) : (
+                                <div className="brv-actions">
+                                    <button
+                                        type="button"
+                                        className="brv-ghost"
+                                        onClick={() => setRevealed({ ...revealed, [question.id]: true })}
+                                    >
+                                        مش عارف — وريني الإجابة
+                                    </button>
+                                </div>
+                            )
                         ) : (
                             <>
                                 <Notice tone="info">
-                                    الإجابة النموذجية: {question.modelAnswer || 'هتتحط من المدرس.'}
+                                    {question.modelAnswer
+                                        ? `الإجابة النموذجية: ${question.modelAnswer}`
+                                        : 'الإجابة في الكتاب، راجع الصفحة وصحّح إجابتك بنفسك.'}
                                     {question.source ? <span className="brv-rowmeta"> · {question.source}</span> : null}
                                 </Notice>
                                 <div className="brv-actions">
