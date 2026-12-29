@@ -303,6 +303,7 @@ export function App() {
                     <Route path="/courses" element={<Courses ctx={ctx} />} />
                     <Route path="/course" element={<CoursePage ctx={ctx} />} />
                     <Route path="/lesson" element={<LessonScreen ctx={ctx} />} />
+                    <Route path="/lesson/*" element={<LessonScreen ctx={ctx} />} />
                     <Route path="/practice" element={<Practice ctx={ctx} />} />
                     <Route path="/exams" element={<ExamLibrary ctx={ctx} />} />
                     <Route path="/report" element={<Report ctx={ctx} />} />
@@ -313,6 +314,7 @@ export function App() {
                     <Route path="/terms" element={<Terms ctx={ctx} />} />
                     <Route path="/account" element={<Account ctx={ctx} />} />
                     <Route path="/teacher" element={<Teacher ctx={ctx} tab={tab} setTab={setTab} />} />
+                    <Route path="*" element={<Empty title="الصفحة مش موجودة" body="الرابط ده مش موجود. ارجع للرئيسية واختار من القائمة." cta={{ label: 'الرئيسية', to: '/' }} />} />
                 </Routes>
             </div>
 

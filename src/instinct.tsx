@@ -50,8 +50,13 @@ export function Routes({ children }: { children: React.ReactNode }) {
     const { path } = useRouter();
     const items = React.Children.toArray(children) as React.ReactElement<{ path: string; element: React.ReactNode }>[];
     const exact = items.find((item) => item.props.path === path);
+    // مسارات بمعامل: /lesson/* بتطابق /lesson/anything
+    const wildcard = items.find((item) => {
+        const pattern = item.props.path;
+        return pattern.endsWith('/*') && path.startsWith(`${pattern.slice(0, -1)}`);
+    });
     const fallback = items.find((item) => item.props.path === '*');
-    return <>{exact ? exact.props.element : fallback ? fallback.props.element : null}</>;
+    return <>{exact ? exact.props.element : wildcard ? wildcard.props.element : fallback ? fallback.props.element : null}</>;
 }
 
 export function Route(_props: { path: string; element: React.ReactNode }) {

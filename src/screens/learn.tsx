@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from '../instinct';
+import { Link, useRouter } from '../instinct';
 import {
     COURSE, EXAMS, LESSONS, REVIEWS, UNITS, findExam, findLesson, topicName, totalLessons, unitOf, type Question,
 } from '../content';
@@ -80,7 +80,7 @@ export function CoursePage({ ctx }: { ctx: Ctx }) {
                 <div className="brv-progress"><span style={{ width: `${courseValue}%` }} /></div>
                 <div className="brv-actions">
                     {next ? (
-                        <Link to="/lesson" className="file-button brv-btn" data-variant="primary" onClick={() => ctx.setLessonId(next.id)}>
+                        <Link to={`/lesson/${next.id}`} className="file-button brv-btn" data-variant="primary" onClick={() => ctx.setLessonId(next.id)}>
                             استكمل: {next.title}
                         </Link>
                     ) : (
@@ -121,7 +121,7 @@ export function CoursePage({ ctx }: { ctx: Ctx }) {
                                     <span className="brv-rowmeta">{lesson.minutes} دقيقة · {lesson.practice.length} أسئلة تدريب · إنجاز {value}%</span>
                                 </span>
                                 <Link
-                                    to="/lesson"
+                                    to={`/lesson/${lesson.id}`}
                                     className="brv-rowgo"
                                     onClick={() => ctx.setLessonId(lesson.id)}
                                     aria-label={`افتح ${lesson.title}`}
@@ -166,7 +166,9 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
     const [descOpen, setDescOpen] = useState(false);
     if (!ctx.user) return <Empty title="محتاج تدخل الأول" body="ادخل بحسابك عشان تكمل." cta={{ label: 'دخول', to: '/' }} />;
     const { course } = useCourse(ctx);
-    const lesson = findLesson(ctx.lessonId) ?? UNITS[0]?.lessons[0] ?? findLesson('l1');
+    // الرابط ممكن يبقى /lesson/<slug> عشان الدرس يفتح من لينك مباشر أو بعد تحديث الصفحة
+    const routeSlug = useRouter().path.split('/')[2] ?? '';
+    const lesson = findLesson(routeSlug || ctx.lessonId) ?? UNITS[0]?.lessons[0] ?? findLesson('l1');
     const subject = course ? findSubject(course.subjectId) : null;
     const enrolled = course ? enrollmentOf(ctx.user, course.id, COURSE.termId) : undefined;
     const open = ctx.user.role === 'teacher' || Boolean(enrolled?.active);
