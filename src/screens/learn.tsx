@@ -9,7 +9,7 @@ import {
     type Attempt, type Progress,
 } from '../store';
 import type { Ctx } from '../ctx';
-import { providerLabel } from '../video';
+import { providerLabel, playerUrl } from '../video';
 import { downloadWatermarkedPdf } from '../pdf';
 import { CheckIcon, Chevron, Crumb, Empty, LockIcon, Notice, Pill, PlayIcon } from '../ui';
 
@@ -194,9 +194,14 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
                 </div>
             ) : url ? (
                 <div className="brv-video">
-                    <div className="brv-player">
-                        <PlayIcon />
-                        <span>المشغّل الداخلي · {providerLabel()}</span>
+                    <div className="brv-player" style={{ padding: 0, overflow: 'hidden' }}>
+                        <iframe
+                            title={lesson.title}
+                            src={playerUrl(url)}
+                            style={{ width: '100%', height: '100%', minHeight: 320, border: 0 }}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                            allowFullScreen
+                        />
                     </div>
                     <p className="brv-rowmeta">الفيديو بيتشغّل جوه المنصة · التحميل مقفول</p>
                     <div className="brv-actions">

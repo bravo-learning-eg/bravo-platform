@@ -37,3 +37,17 @@ export function providerLabel(config: VideoConfig = VIDEO_CONFIG): string {
     if (config.provider === 'bunny') return 'Bunny Stream (روابط موقّعة)';
     return 'Cloudflare R2 (روابط موقّعة)';
 }
+
+
+// رابط التشغيل جوه iframe: يوتيوب / درايف / رابط مباشر
+export function playerUrl(value: string, config: VideoConfig = VIDEO_CONFIG): string {
+    const raw = (value ?? '').trim();
+    if (!raw) return '';
+    const youtube = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    if (youtube) return `https://www.youtube.com/embed/${youtube[1]}?rel=0`;
+    if (raw.startsWith('http')) {
+        if (raw.includes('drive.google.com')) return `https://drive.google.com/file/d/${driveId(raw)}/preview`;
+        return raw;
+    }
+    return embedUrl({ id: raw }, config);
+}
