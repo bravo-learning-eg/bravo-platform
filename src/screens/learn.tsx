@@ -251,7 +251,7 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
                 <section className="brv-block">
                     <p className="brv-blocktitle">عن الدرس</p>
                     <p className={`brv-prose brv-desc${descOpen ? '' : ' is-clamped'}`}>{lesson.summary}</p>
-                    {lesson.summary.length > 120 ? (
+                    {lesson.summary.length > 200 ? (
                         <button type="button" className="brv-linkbtn" onClick={() => setDescOpen((value) => !value)}>
                             {descOpen ? 'أقل' : 'اقرأ المزيد'}
                         </button>
