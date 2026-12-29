@@ -1,0 +1,147 @@
+// تحميل المحتوى الدراسي (المقررات، الوحدات، الدروس، الأسئلة، الامتحانات) من Supabase.
+// لو التحميل فشل، المنصة بتكمل على المحتوى الثابت اللي في content.ts.
+
+import { rest } from './sb';
+import { hydrateContent, type ContentBundle } from './content';
+import type { Exam, Question, Topic, Unit } from './content';
+
+type Row = Record<string, unknown>;
+
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+const num = (value: unknown): number => (typeof value === 'number' ? value : Number(value) || 0);
+const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
+
+export async function loadContent(): Promise<boolean> {
+    try {
+        const [courses, units, lessons, topics, questions, options, quizzes, quizQuestions, videos, questionTopics] = await Promise.all([
+            rest.select<Row>('courses', 'select=*&order=created_at.asc'),
+            rest.select<Row>('units', 'select=*&order=sort_order.asc'),
+            rest.select<Row>('lessons', 'select=*&order=sort_order.asc'),
+            rest.select<Row>('topics', 'select=*'),
+            rest.select<Row>('questions', 'select=*&order=created_at.asc'),
+            rest.select<Row>('question_options', 'select=*&order=sort_order.asc'),
+            rest.select<Row>('quizzes', 'select=*'),
+            rest.select<Row>('quiz_questions', 'select=*&order=sort_order.asc'),
+            rest.select<Row>('lesson_videos', 'select=*'),
+            rest.select<Row>('question_topics', 'select=*'),
+        ]);
+
+        if (!courses.length || !units.length || !lessons.length) return false;
+
+        const course = courses[0];
+        const courseId = text(course.id);
+
+        const optionsByQuestion = new Map<string, Row[]>();
+        for (const row of options) {
+            const key = text(row.question_id);
+            optionsByQuestion.set(key, [...(optionsByQuestion.get(key) ?? []), row]);
+        }
+
+        const topicSlug = new Map<string, string>();
+        for (const row of topics) topicSlug.set(text(row.id), text(row.slug));
+
+        const topicByQuestion = new Map<string, string>();
+        for (const row of questionTopics) {
+            topicByQuestion.set(text(row.question_id), topicSlug.get(text(row.topic_id)) ?? '');
+        }
+
+        const toQuestion = (row: Row): Question => {
+            const optionRows = optionsByQuestion.get(text(row.id)) ?? [];
+            const answer = Math.max(0, optionRows.findIndex((option) => option.is_correct === true));
+            return {
+                id: text(row.slug),
+                type: text(row.question_type) === 'tf' ? 'tf' : 'mcq',
+                text: text(row.question_text),
+                options: optionRows.map((option) => text(option.option_text)),
+                answer,
+                topicId: topicByQuestion.get(text(row.id)) ?? '',
+                difficulty: (text(row.difficulty) as Question['difficulty']) || 'medium',
+                explanation: text(row.explanation),
+            };
+        };
+
+        const questionsById = new Map<string, Row>();
+        for (const row of questions) questionsById.set(text(row.id), row);
+
+        const quizQuestionsByQuiz = new Map<string, string[]>();
+        for (const row of quizQuestions) {
+            const key = text(row.quiz_id);
+            quizQuestionsByQuiz.set(key, [...(quizQuestionsByQuiz.get(key) ?? []), text(row.question_id)]);
+        }
+
+        const quizByLesson = new Map<string, Row>();
+        const examQuizzes: Row[] = [];
+        for (const quiz of quizzes) {
+            if (text(quiz.quiz_type) === 'mock_exam') examQuizzes.push(quiz);
+            else if (text(quiz.lesson_id)) quizByLesson.set(text(quiz.lesson_id), quiz);
+        }
+
+        const videoByLesson = new Map<string, string>();
+        for (const row of videos) videoByLesson.set(text(row.lesson_id), text(row.video_asset_id));
+
+        const lessonsByUnit = new Map<string, Row[]>();
+        for (const row of lessons) {
+            const key = text(row.unit_id);
+            lessonsByUnit.set(key, [...(lessonsByUnit.get(key) ?? []), row]);
+        }
+
+        const builtUnits: Unit[] = units.map((unit) => ({
+            id: text(unit.slug) || text(unit.id),
+            title: text(unit.title),
+            lessons: (lessonsByUnit.get(text(unit.id)) ?? []).map((lesson) => {
+                const quiz = quizByLesson.get(text(lesson.id));
+                const questionIds = quiz ? quizQuestionsByQuiz.get(text(quiz.id)) ?? [] : [];
+                const practice = questionIds
+                    .map((id) => questionsById.get(id))
+                    .filter((row): row is Row => Boolean(row))
+                    .map((row) => toQuestion(row));
+                return {
+                    id: text(lesson.slug) || text(lesson.id),
+                    title: text(lesson.title),
+                    minutes: num(lesson.estimated_minutes),
+                    summary: text(lesson.description),
+                    points: list(lesson.points),
+                    video: videoByLesson.get(text(lesson.id)),
+                    practice,
+                };
+            }),
+        }));
+
+        const builtExams: Exam[] = examQuizzes.map((quiz) => {
+            const questionIds = quizQuestionsByQuiz.get(text(quiz.id)) ?? [];
+            return {
+                id: text(quiz.slug).replace(/^exam-/, '') || text(quiz.id),
+                title: text(quiz.title),
+                minutes: num(quiz.duration_minutes),
+                passPct: num(quiz.pass_percentage),
+                attempts: num(quiz.attempts_allowed),
+                covers: '',
+                questions: questionIds
+                    .map((id) => questionsById.get(id))
+                    .filter((row): row is Row => Boolean(row))
+                    .map(toQuestion),
+            };
+        });
+
+        const bundle: ContentBundle = {
+            course: {
+                id: text(course.slug) || courseId,
+                name: text(course.title),
+                stage: 'إعدادي',
+                grade: 'الصف الأول الإعدادي',
+                gradeId: 'p1',
+                term: 'الترم الأول',
+                termId: 't1',
+                line: text(course.title),
+            },
+            units: builtUnits,
+            exams: builtExams,
+            topics: topics.map((row) => ({ id: text(row.slug) || text(row.id), name: text(row.name) }) as Topic),
+        };
+
+        hydrateContent(bundle);
+        return true;
+    } catch {
+        return false;
+    }
+}
