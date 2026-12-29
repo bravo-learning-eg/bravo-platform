@@ -944,3 +944,15 @@ body { background: var(--brv-bg); color: var(--brv-ink); }
 .file-button.is-compact { min-height: 38px; padding: 6px 14px; font-size: 14px; }
 .file-button[data-variant="primary"] { background: var(--brv-red, #c8102e); color: #fff; border-color: var(--brv-red, #c8102e); }
 .file-button:hover { filter: brightness(0.97); }
+
+/* على الموبايل: التابات تتلف بدل ما تتخبى في سطر بيتسحب */
+@media (max-width: 640px) {
+    .brv-tabs {
+        flex-wrap: wrap;
+        overflow-x: visible;
+        border-radius: 18px;
+        justify-content: center;
+    }
+    .brv-bar { flex-wrap: wrap; row-gap: 8px; }
+    .brv-nav { flex-wrap: wrap; }
+}

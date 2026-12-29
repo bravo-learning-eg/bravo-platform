@@ -239,9 +239,9 @@ export let UNITS: Unit[] = [
     },
 ];
 
-export const LESSONS: Lesson[] = UNITS.reduce<Lesson[]>((all, unit) => all.concat(unit.lessons), []);
+export let LESSONS: Lesson[] = UNITS.reduce<Lesson[]>((all, unit) => all.concat(unit.lessons), []);
 
-export const BANK: Question[] = LESSONS.reduce<Question[]>((all, lesson) => all.concat(lesson.practice), []);
+export let BANK: Question[] = LESSONS.reduce<Question[]>((all, lesson) => all.concat(lesson.practice), []);
 
 export function findLesson(id: string | null): Lesson | undefined {
     return LESSONS.find((lesson) => lesson.id === id);
@@ -303,6 +303,9 @@ export function hydrateContent(next: ContentBundle) {
     EXAMS = next.exams;
     TOPICS = next.topics;
     REVIEWS = next.reviews ?? [];
+    // لازم نعيد بناء قائمة الدروس عشان findLesson و unitOf يشوفوا المحتوى الجديد
+    LESSONS = UNITS.reduce<Lesson[]>((all, unit) => all.concat(unit.lessons), []);
+    BANK = LESSONS.reduce<Question[]>((all, lesson) => all.concat(lesson.practice), []);
 }
 
 export function totalLessons() {

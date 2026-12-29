@@ -145,7 +145,12 @@ export function App() {
         const fresh = await loadDb();
         setDb(fresh);
         setUserId(id);
-        if (me.stageId) setPickRaw({ levelId: 'prep', stageId: me.stageId, subjectId: me.subjects[0] ?? null });
+        if (me.stageId) {
+            setPickRaw({ levelId: 'prep', stageId: me.stageId, subjectId: me.subjects[0] ?? null });
+        } else if (me.role === 'teacher') {
+            // المدرس مش مربوط بصف، فبنخليه يبدأ من أولى إعدادي
+            setPickRaw({ levelId: 'prep', stageId: pickRaw?.stageId ?? 'p1', subjectId: pickRaw?.subjectId ?? 'social' });
+        }
         if (me.role === 'teacher' && !window.location.hash.includes('/teacher')) {
             window.location.hash = '/teacher';
         }
