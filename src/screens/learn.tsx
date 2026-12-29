@@ -165,7 +165,7 @@ export function CoursePage({ ctx }: { ctx: Ctx }) {
 export function LessonScreen({ ctx }: { ctx: Ctx }) {
     if (!ctx.user) return <Empty title="محتاج تدخل الأول" body="ادخل بحسابك عشان تكمل." cta={{ label: 'دخول', to: '/' }} />;
     const { course } = useCourse(ctx);
-    const lesson = findLesson(ctx.lessonId) ?? findLesson('l1');
+    const lesson = findLesson(ctx.lessonId) ?? UNITS[0]?.lessons[0] ?? findLesson('l1');
     const subject = course ? findSubject(course.subjectId) : null;
     const enrolled = course ? enrollmentOf(ctx.user, course.id, COURSE.termId) : undefined;
     const open = ctx.user.role === 'teacher' || Boolean(enrolled?.active);
@@ -328,7 +328,7 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
 }
 
 export function Practice({ ctx }: { ctx: Ctx }) {
-    const lesson = findLesson(ctx.lessonId) ?? findLesson('l1');
+    const lesson = findLesson(ctx.lessonId) ?? UNITS[0]?.lessons[0] ?? findLesson('l1');
     const [index, setIndex] = useState(0);
     const [answers, setAnswers] = useState<Record<string, number>>({});
     const [done, setDone] = useState(false);
