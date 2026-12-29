@@ -163,6 +163,7 @@ export function CoursePage({ ctx }: { ctx: Ctx }) {
 }
 
 export function LessonScreen({ ctx }: { ctx: Ctx }) {
+    const [descOpen, setDescOpen] = useState(false);
     if (!ctx.user) return <Empty title="محتاج تدخل الأول" body="ادخل بحسابك عشان تكمل." cta={{ label: 'دخول', to: '/' }} />;
     const { course } = useCourse(ctx);
     const lesson = findLesson(ctx.lessonId) ?? UNITS[0]?.lessons[0] ?? findLesson('l1');
@@ -244,6 +245,18 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
                 </div>
             )}
 
+            {lesson.summary ? (
+                <section className="brv-block">
+                    <p className="brv-blocktitle">عن الدرس</p>
+                    <p className={`brv-prose brv-desc${descOpen ? '' : ' is-clamped'}`}>{lesson.summary}</p>
+                    {lesson.summary.length > 120 ? (
+                        <button type="button" className="brv-linkbtn" onClick={() => setDescOpen((value) => !value)}>
+                            {descOpen ? 'أقل' : 'اقرأ المزيد'}
+                        </button>
+                    ) : null}
+                </section>
+            ) : null}
+
             {lesson.pdf ? (
                 <section className="brv-block">
                     <p className="brv-blocktitle">ملفات الدرس</p>
@@ -268,13 +281,6 @@ export function LessonScreen({ ctx }: { ctx: Ctx }) {
                             </button>
                         </li>
                     </ul>
-                </section>
-            ) : null}
-
-            {lesson.summary ? (
-                <section className="brv-block">
-                    <p className="brv-blocktitle">الملخص</p>
-                    <p className="brv-prose">{lesson.summary}</p>
                 </section>
             ) : null}
 

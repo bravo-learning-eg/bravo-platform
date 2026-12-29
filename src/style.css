@@ -963,3 +963,10 @@ body { background: var(--brv-bg); color: var(--brv-ink); }
 .brv-video .brv-player { aspect-ratio: 16 / 9; padding: 0; overflow: hidden; margin-block-end: 0; }
 .brv-video .brv-player iframe { width: 100%; height: 100%; border: 0; display: block; }
 .brv-video .brv-actions { margin-top: 4px; }
+
+.brv-desc.is-clamped { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.brv-linkbtn {
+    margin-top: 8px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px;
+    font-weight: 700; color: var(--brv-red); cursor: pointer;
+}
+.brv-linkbtn:hover { color: var(--brv-red-dark); text-decoration: underline; }
