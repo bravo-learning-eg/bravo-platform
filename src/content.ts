@@ -1,7 +1,7 @@
-export type QuestionType = 'mcq' | 'tf' | 'explain' | 'evidence' | 'results' | 'map' | 'compare' | 'relationship' | 'meaning' | 'list' | 'correct' | 'infer';
+export type QuestionType = 'mcq' | 'tf' | 'explain' | 'evidence' | 'results' | 'map' | 'compare' | 'relationship' | 'meaning' | 'list' | 'correct' | 'infer' | 'complete';
 
 // أنواع إجابتها مفتوحة: الطالب يكتب، يشوف الإجابة النموذجية، ويقيّم نفسه
-export const OPEN_TYPES: QuestionType[] = ['explain', 'evidence', 'results', 'map', 'compare', 'relationship', 'meaning', 'list', 'correct', 'infer'];
+export const OPEN_TYPES: QuestionType[] = ['explain', 'evidence', 'results', 'map', 'compare', 'relationship', 'meaning', 'list', 'correct', 'infer', 'complete'];
 export const TYPE_LABELS: Record<QuestionType, string> = {
     tf: 'صح / غلط',
     mcq: 'اختيار من متعدد',
@@ -15,6 +15,7 @@ export const TYPE_LABELS: Record<QuestionType, string> = {
     list: 'اذكر',
     correct: 'صوّب ما تحته خط',
     infer: 'استنتج',
+    complete: 'أكمل',
 };
 export const isOpenType = (type: QuestionType) => OPEN_TYPES.includes(type);
 export type Difficulty = 'easy' | 'medium' | 'hard';
