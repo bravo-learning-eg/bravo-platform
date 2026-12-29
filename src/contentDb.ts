@@ -68,6 +68,7 @@ export async function loadContent(gradeId = 'p1', staff = false): Promise<boolea
                 modelAnswer: text(row.model_answer),
                 source: text(row.source) || text(row.book_page),
                 correction: text(row.correction),
+                image: text(row.image),
             };
         };
 

@@ -35,6 +35,8 @@ export type Question = {
     source?: string;
     // تصويب العبارة في أسئلة صح/غلط
     correction?: string;
+    // صورة السؤال (خريطة مثلاً) — رابط في مخزن برافو
+    image?: string;
 };
 
 export type Topic = { id: string; name: string };

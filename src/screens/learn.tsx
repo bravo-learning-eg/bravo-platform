@@ -359,6 +359,7 @@ export function Practice({ ctx }: { ctx: Ctx }) {
     const [grades, setGrades] = useState<Record<string, 'correct' | 'review'>>({});
     const [revealed, setRevealed] = useState<Record<string, boolean>>({});
     const [draft, setDraft] = useState('');
+    const [zoom, setZoom] = useState('');
     const [attempt, setAttempt] = useState<Attempt | null>(null);
 
     if (!ctx.user) {
@@ -592,6 +593,13 @@ export function Practice({ ctx }: { ctx: Ctx }) {
                 <p className="brv-question-text"><span className="brv-qnum">{index + 1}</span>{question.text}</p>
                 <p className="brv-rowmeta">{TYPE_LABELS[question.type] ?? question.type}{question.source ? ` · ${question.source}` : ''}</p>
 
+                {question.image ? (
+                    <figure className="brv-qimage">
+                        <img src={question.image} alt="صورة السؤال" onClick={() => setZoom(question.image ?? '')} />
+                        <figcaption className="brv-rowmeta">اضغط على الصورة لتكبيرها</figcaption>
+                    </figure>
+                ) : null}
+
                 {open ? (
                     <>
                         <textarea
@@ -666,6 +674,13 @@ export function Practice({ ctx }: { ctx: Ctx }) {
                     </>
                 )}
             </section>
+
+            {zoom ? (
+                <div className="brv-lightbox" role="dialog" onClick={() => setZoom('')}>
+                    <img src={zoom} alt="صورة السؤال مكبّرة" />
+                    <button type="button" className="brv-lightbox-close" onClick={() => setZoom('')}>إغلاق</button>
+                </div>
+            ) : null}
 
             <div className="brv-actions">
                 <button type="button" className="brv-ghost" disabled={index === 0} onClick={() => { setIndex(index - 1); setDraft(''); }}>السابق</button>
