@@ -920,3 +920,27 @@ body { background: var(--brv-bg); color: var(--brv-ink); }
 .brv-tabs::-webkit-scrollbar { display: none; }
 .brv-tabs > * { flex: 0 0 auto; }
 .brv-textarea { direction: ltr !important; text-align: right !important; font-size: 13px; line-height: 1.9; }
+
+/* ── أزرار المنصة (كانت جاية من مكتبة الملفات) ───────── */
+.file-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 20px;
+    border-radius: var(--brv-r-row, 14px);
+    border: 1px solid var(--brv-line, #e3e6ec);
+    background: #fff;
+    color: var(--brv-ink, #101a2e);
+    font: inherit;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 1.35;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+.file-button.is-compact { min-height: 38px; padding: 6px 14px; font-size: 14px; }
+.file-button[data-variant="primary"] { background: var(--brv-red, #c8102e); color: #fff; border-color: var(--brv-red, #c8102e); }
+.file-button:hover { filter: brightness(0.97); }

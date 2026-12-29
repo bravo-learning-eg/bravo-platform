@@ -141,6 +141,13 @@ export const rest = {
             body: JSON.stringify(rows),
         }) as Promise<T[]>;
     },
+    patch(table: string, filter: string, values: Record<string, unknown>): Promise<unknown> {
+        return call(`/rest/v1/${table}?${filter}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify(values),
+        });
+    },
     remove(table: string, filter: string): Promise<unknown> {
         return call(`/rest/v1/${table}?${filter}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
     },

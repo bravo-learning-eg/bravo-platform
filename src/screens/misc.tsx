@@ -359,8 +359,9 @@ export function Teacher({ ctx, tab, setTab }: { ctx: Ctx; tab: string; setTab: (
 }
 
 
-type DbUnit = { id: string; slug: string; title: string };
-type DbLesson = { id: string; slug: string; title: string; unit_id: string };
+type DbCourse = { id: string; slug: string; title: string };
+type DbUnit = { id: string; slug: string; title: string; sort_order: number; course_id: string };
+type DbLesson = { id: string; slug: string; title: string; unit_id: string; is_published: boolean; sort_order: number };
 
 function ContentTab({ ctx, setNotice }: { ctx: Ctx; setNotice: (value: string) => void }) {
     const [units, setUnits] = useState<DbUnit[]>([]);
@@ -376,15 +377,25 @@ function ContentTab({ ctx, setNotice }: { ctx: Ctx; setNotice: (value: string) =
     const [qTopic, setQTopic] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [questionCounts, setQuestionCounts] = useState<Record<string, number>>({});
+    const [courses, setCourses] = useState<DbCourse[]>([]);
+    const [courseId, setCourseId] = useState('');
 
     const refresh = async () => {
         try {
-            const [unitRows, lessonRows] = await Promise.all([
-                rest.select<DbUnit>('units', 'select=id,slug,title&order=sort_order.asc'),
-                rest.select<DbLesson>('lessons', 'select=id,slug,title,unit_id&order=sort_order.asc'),
+            const [unitRows, lessonRows, questionRows, courseRows] = await Promise.all([
+                rest.select<DbUnit>('units', 'select=id,slug,title,sort_order,course_id&order=sort_order.asc'),
+                rest.select<DbLesson>('lessons', 'select=id,slug,title,unit_id,is_published,sort_order&order=sort_order.asc'),
+                rest.select<{ id: string; lesson_id: string }>('questions', 'select=id,lesson_id'),
+                rest.select<DbCourse>('courses', 'select=id,slug,title&order=created_at.asc'),
             ]);
+            setCourses(courseRows);
+            if (!courseId && courseRows[0]) setCourseId(courseRows[0].id);
             setUnits(unitRows);
             setLessons(lessonRows);
+            const counts: Record<string, number> = {};
+            for (const row of questionRows) counts[row.lesson_id] = (counts[row.lesson_id] ?? 0) + 1;
+            setQuestionCounts(counts);
             if (!unitId && unitRows[0]) setUnitId(unitRows[0].id);
             if (!lessonId && lessonRows[0]) setLessonId(lessonRows[0].id);
         } catch (problem) {
@@ -471,9 +482,80 @@ function ContentTab({ ctx, setNotice }: { ctx: Ctx; setNotice: (value: string) =
         }
     };
 
+    const togglePublish = async (lesson: DbLesson) => {
+        setError('');
+        setBusy(true);
+        const next = !lesson.is_published;
+        try {
+            await rest.patch('lessons', `id=eq.${lesson.id}`, { is_published: next });
+            await rest.patch('lesson_videos', `lesson_id=eq.${lesson.id}`, { is_published: next }).catch(() => undefined);
+            await refresh();
+            await ctx.reloadContent();
+            setNotice(next ? `الدرس «${lesson.title}» اتنشر وظهر للطلاب.` : `الدرس «${lesson.title}» اتخفى من الطلاب.`);
+        } catch (problem) {
+            setError(`تعذر تغيير حالة الدرس: ${(problem as Error).message}`);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const missingQuestions = lessons.filter((lesson) => (questionCounts[lesson.id] ?? 0) === 0).length;
+
     return (
         <>
             <p className="brv-prose">الدروس والأسئلة هنا بتتكتب في قاعدة البيانات وبتظهر للطالب على طول.</p>
+
+            <div className="brv-panel">
+                <p className="brv-panel-title">الدروس وحالتها</p>
+                <p className="brv-rowmeta">
+                    {lessons.length} درس · {lessons.filter((lesson) => lesson.is_published).length} منشور · {missingQuestions} درس محتاج أسئلة
+                </p>
+                <label className="brv-field">
+                    <span className="brv-label">المقرر</span>
+                    <select className="brv-input" value={courseId} onChange={(event) => setCourseId(event.target.value)}>
+                        {courses.map((course) => (
+                            <option key={course.id} value={course.id}>{course.title}</option>
+                        ))}
+                    </select>
+                </label>
+                {units.filter((unit) => !courseId || unit.course_id === courseId).map((unit) => {
+                    const unitLessons = lessons
+                        .filter((lesson) => lesson.unit_id === unit.id)
+                        .sort((a, b) => a.sort_order - b.sort_order);
+                    if (!unitLessons.length) return null;
+                    return (
+                        <div key={unit.id}>
+                            <p className="brv-unittitle">{unit.title}</p>
+                            <ul className="brv-rows">
+                                {unitLessons.map((lesson) => {
+                                    const count = questionCounts[lesson.id] ?? 0;
+                                    return (
+                                        <li key={lesson.id} className="brv-row">
+                                            <span className="brv-rowbody">
+                                                <span className="brv-rowtitle">{lesson.title}</span>
+                                                <span className="brv-rowmeta">
+                                                    {count} سؤال في البنك{count === 0 ? ' · محتاج أسئلة' : ''}
+                                                </span>
+                                            </span>
+                                            <Pill tone={lesson.is_published ? 'ok' : 'warn'}>
+                                                {lesson.is_published ? 'منشور' : 'مخفي'}
+                                            </Pill>
+                                            <button
+                                                type="button"
+                                                className={`brv-mini${lesson.is_published ? '' : ' is-primary'}`}
+                                                onClick={() => togglePublish(lesson)}
+                                                disabled={busy}
+                                            >
+                                                {lesson.is_published ? 'إخفاء الدرس' : 'نشر الدرس'}
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    );
+                })}
+            </div>
             {error ? <Notice tone="bad">{error}</Notice> : null}
 
             <div className="brv-panel">
